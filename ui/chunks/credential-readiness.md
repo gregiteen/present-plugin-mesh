@@ -17,7 +17,7 @@ data: ["token-status:/present", "token:/present"]
   .mesh-auth small { color:var(--color-accent); font-weight:600; }
 </style>
 <section class="mesh-auth">
-  <small>Total Recall Auth</small>
+  <small>Present Auth</small>
   <h2>Read credential presence</h2>
   <p>Mesh Home reports whether the shared credential is saved. Check control verification separately. Use the credential setup panel to manage the value through Auth.</p>
 </section>

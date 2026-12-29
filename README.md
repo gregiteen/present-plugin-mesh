@@ -37,7 +37,7 @@ SHA-256 readback verification. It never copies vaults or provisions accounts.
 
 ## Sharing
 
-Offer it to your other Total Recall nodes over the mesh:
+Offer it to your other Present nodes over the mesh:
 
 ```bash
 npx total-recall plugin share mesh

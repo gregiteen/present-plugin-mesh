@@ -11,7 +11,7 @@ Control-server mesh administration, Tailscale SSH, and peer node discovery.
 
 ## When to Use
 
-Use the `mesh` Total Recall plugin (`total-recall mesh`) instead of ad-hoc scripts or raw commands whenever working on headscale tasks.
+Use the `mesh` Present plugin (`total-recall mesh`) instead of ad-hoc scripts or raw commands whenever working on headscale tasks.
 
 ## Commands
 
@@ -34,13 +34,13 @@ total-recall mesh enroll  # Mesh enroll operation
 
 ## Access between machines
 
-By default, an agent on any enrolled machine reaches every other enrolled machine through Total Recall auth and mesh. Access narrows only where the operator has set an explicit limit, and a limit must hold the same way through the CLI, the API and dispatch: never enforce it on one path and leave another open. `total-recall mesh access verify --all-pairs` proves execution from each configured machine to every other.
+By default, an agent on any enrolled machine reaches every other enrolled machine through Present auth and mesh. Access narrows only where the operator has set an explicit limit, and a limit must hold the same way through the CLI, the API and dispatch: never enforce it on one path and leave another open. `total-recall mesh access verify --all-pairs` proves execution from each configured machine to every other.
 
 Mesh node records live in the machine's global brain by default, not in the brain of the repository a command runs in, so every repository on the machine reads the same record of how to reach a node. `--global` or `--project` selects a brain explicitly.
 
 ## Terminal sessions
 
-`ssh` is declared `interactive`. Run from a terminal (stdin and stdout on a TTY), Total Recall attaches it to that terminal with no runner timeout: window resizes and Ctrl-C reach ssh. A command given from a terminal gets a remote terminal (`ssh -t`), so `total-recall mesh ssh <node> 'claude setup-token'` can prompt. Piped or scripted, `ssh` runs under the runner timeout like any other command; use `exec` for scripted work.
+`ssh` is declared `interactive`. Run from a terminal (stdin and stdout on a TTY), Present attaches it to that terminal with no runner timeout: window resizes and Ctrl-C reach ssh. A command given from a terminal gets a remote terminal (`ssh -t`), so `total-recall mesh ssh <node> 'claude setup-token'` can prompt. Piped or scripted, `ssh` runs under the runner timeout like any other command; use `exec` for scripted work.
 
 ## Mesh records and the remote roster
 

@@ -13,7 +13,7 @@ class MeshPanel extends HTMLElement {
     const title = document.createElement('h3');
     title.textContent = "Mesh Configuration & Secrets";
     const state = document.createElement('p');
-    state.textContent = present ? 'A key is saved in the Total Recall secrets store. Paste a new one to replace or rotate it.' : 'No key yet. Paste it to start using this plugin.';
+    state.textContent = present ? 'A key is saved in the Present secrets store. Paste a new one to replace or rotate it.' : 'No key yet. Paste it to start using this plugin.';
     const form = document.createElement('form');
     form.className = 'row';
     const input = document.createElement('input');
