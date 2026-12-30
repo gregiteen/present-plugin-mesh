@@ -11,6 +11,11 @@ import { grantsCli } from './src/cli/grants.mjs';
 export async function run(argv = []) {
   const args = argv.slice(3);
   const sub = args[0] || 'status';
+  if (sub === 'vfs') {
+    const { vfsCli } = await import('./src/cli/vfs.mjs');
+    await vfsCli(args.slice(1));
+    return;
+  }
   if (args.includes('--help') || args.includes('-h')) return meshCli(['--help']);
   if(sub==='file'){
     if(args[1]!=='put')throw new Error('file put <node> <source> <destination> [--mode 600]');
@@ -58,7 +63,12 @@ export async function run(argv = []) {
   if (sub === 'token') {
     if (args[1] === 'set' && args.includes('--stdin')) {
       const chunks = []; for await (const chunk of process.stdin) chunks.push(chunk);
-      const config = JSON.parse(process.env.TR_PLUGIN_CONFIG || '{}');
+      let parsedCfg = {};
+      try {
+        parsedCfg = JSON.parse(process.env.TR_PLUGIN_CONFIG || '{}');
+        if (typeof parsedCfg === 'string') parsedCfg = JSON.parse(parsedCfg);
+      } catch {}
+      const config = parsedCfg && typeof parsedCfg === 'object' && !Array.isArray(parsedCfg) ? parsedCfg : {};
       const at = args.indexOf('--url'); if (at >= 0) config.controlUrl = args[at + 1];
       console.log(JSON.stringify(await saveCredential({ key: 'HEADSCALE_API_KEY', value: Buffer.concat(chunks).toString('utf8').trim(), configuration: config, brainDir: process.env.TR_SECRETS_BRAIN || runtimeConfig.brainDir })));
     } else throw new Error('token <status|set --stdin [--url URL]>');

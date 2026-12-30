@@ -71,7 +71,8 @@ function printHelp() {
   Usage: total-recall mesh <command> [options]
 
     status                 Control-server reachability and credential state
-    view <screen>          Read Machines, Flows, Placement, Boundary or Join sources (--json)
+    view <screen>          Read Machines, Control, Access, Files, Flows, Placement, Boundary or Join sources (--json)
+    vfs <subcommand>       Unified Virtual File System across local roots and mesh peers (status|roots|list|stat|read|write|append|remove|copy|sync|docs|audit)
     doctor                 Probe reachability & compute capabilities across all nodes
     nodes                  List mesh nodes and how to reach each one
     token-status           Read whether Auth has a saved mesh credential (--json)
@@ -673,8 +674,11 @@ export default async function meshCli(argv = []) {
       const port = readOption('--port');
       const host = readOption('--host');
       const identity = readOption('--identity');
+      const title = readOption('--title');
+      const description = readOption('--description');
+      const syncHostname = args.includes('--sync-hostname');
 
-      if (!user && !port && !host && !identity) {
+      if (!user && !port && !host && !identity && !title && !description && !syncHostname) {
         let node;
         try {
           node = await resolveMeshNode(target, { vaultRoot, brainDir });
@@ -686,13 +690,17 @@ export default async function meshCli(argv = []) {
         return;
       }
 
-      const patch = { source: 'manual' };
+      const patch = (user || port || host || identity) ? { source: 'manual' } : {};
       if (user) patch.ssh_user = user;
       if (port) patch.ssh_port = Number.parseInt(port, 10);
       if (host) patch.ssh_host = host;
       if (identity) patch.identity_file = identity;
+      const meta = {};
+      if (title) meta.title = title;
+      if (description) meta.description = description;
+      if (syncHostname) meta.syncHostname = true;
 
-      const result = await setMeshNodeAccess(target, patch, { vaultRoot, brainDir });
+      const result = await setMeshNodeAccess(target, patch, { vaultRoot, brainDir, meta });
       if (!result.written) {
         const unresolved = result.reason === 'node-not-found' || result.reason === 'node-ambiguous';
         fail(

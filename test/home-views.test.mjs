@@ -49,12 +49,25 @@ test('Home reads Auth and roster independently and waits for the fleet execution
     assert.equal(calls.filter(call => call === 'doctor').length, 1);
   } finally { home.remove(); }
 });
-test('five domain screens and persistent control details replace command-oriented tabs', async () => {
+test('four --ph-* domain views and persistent control details replace command-oriented tabs', async () => {
   const card = await cardWith(normal);
-  assert.deepEqual(card.screens.map(s => s.label), ['Machines', 'Flows', 'Placement', 'Boundary', 'Join']);
+  assert.deepEqual(card.screens.map(s => s.label), ['Machines & Topology', 'Control & Domain', 'Access & Policy', 'Mesh Files']);
   assert.match(card.shadowRoot.textContent, /control.example.test/);
   assert.match(card.shadowRoot.textContent, /Control/);
   assert.match(card.shadowRoot.textContent, /Login/);
+  let themeCb = null;
+  card.host = {
+    ...card.host,
+    surface: {
+      theme: () => 'dark',
+      onThemeChange: cb => { themeCb = cb; return () => {}; },
+    },
+  };
+  assert.equal(card.getAttribute('data-theme'), 'dark');
+  themeCb?.('light');
+  assert.equal(card.getAttribute('data-theme'), 'light');
+  await card.show('files');
+  assert.match(card.shadowRoot.textContent, /Unified Mesh VFS/);
   card.remove();
 });
 test('roster opens Remote using an encoded stable ID and preserves link focus', async () => {

@@ -1,8 +1,8 @@
 {
   "name": "tr-plugin-mesh",
-  "version": "0.3.13",
+  "version": "0.4.0",
   "type": "module",
-  "description": "Headscale and Tailscale SSH control-server mesh administration and node discovery",
+  "description": "Headscale and Tailscale SSH control-server mesh administration, node discovery, and unified cross-node VFS",
   "scripts": {
     "test": "node --test test/*.test.mjs && vitest run",
     "ssss": "ssss"

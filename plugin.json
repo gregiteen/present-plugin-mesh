@@ -2,15 +2,15 @@
   "$schema": "https://github.com/gregiteen/total-recall/blob/main/metadata.plugin.schema.json",
   "id": "mesh",
   "name": "Headscale",
-  "version": "0.3.13",
-  "description": "Control-server mesh administration, Tailscale SSH, and peer node discovery.",
+  "version": "0.4.0",
+  "description": "Control-server mesh administration, Tailscale SSH, peer node discovery, and unified cross-node VFS.",
   "license": "MIT",
   "reuse": {
     "commands": [
-      "total-recall auth secret",
-      "total-recall deploy status"
+      "present auth secret",
+      "present deploy status"
     ],
-    "owned": "Control-server mesh administration, Headscale server provisioning/updates, Tailscale SSH, and peer node discovery."
+    "owned": "Control-server mesh administration, Headscale server provisioning/updates, Tailscale SSH, peer node discovery, and cross-node VFS file/SSSS document operations."
   },
   "branding": {
     "name": "Headscale",
@@ -141,6 +141,9 @@
             "positional": true,
             "options": [
               "machines",
+              "control",
+              "access",
+              "files",
               "flows",
               "placement",
               "boundary",
@@ -154,6 +157,12 @@
             "flag": "--json"
           }
         ]
+      },
+      {
+        "name": "vfs",
+        "description": "Unified Virtual File System across local workspace roots and enrolled mesh nodes (status, roots, list, stat, read, write, append, remove, copy, sync, docs, audit)",
+        "effect": "write",
+        "timeout_ms": 120000
       },
       {
         "name": "nodes",
@@ -368,7 +377,8 @@
       "route-plugins-mesh": "src/server/routes/plugins-mesh.mjs",
       "status": "src/core/status.mjs",
       "credentials": "src/core/credentials.mjs",
-      "presence": "src/core/presence.mjs"
+      "presence": "src/core/presence.mjs",
+      "vfs-cli": "src/cli/vfs.mjs"
     },
     "routers": [
       "src/server/routes/mesh.mjs",
@@ -465,6 +475,12 @@
         "operation": "enroll",
         "runtime": "mesh-enroll",
         "observation": "join.status"
+      },
+      {
+        "id": "mesh-vfs",
+        "operation": "vfs",
+        "runtime": "vfs-cli",
+        "observation": "files.vfsStatus"
       }
     ],
     "integrations": [
@@ -587,14 +603,35 @@
       "shellQuote",
       "patchConfig",
       "parseChecksum",
-      "consoleConfig"
+      "consoleConfig",
+      "createVfs",
+      "UnifiedVfs",
+      "MeshVfs",
+      "FileSystemVfs",
+      "MemoryVfs",
+      "VfsConflictError",
+      "VfsPathError",
+      "bytesHash",
+      "parseVfsUri",
+      "formatVfsUri",
+      "auditWorkspaceVfs",
+      "parseVfsDocument",
+      "serializeVfsDocument",
+      "listVfsDocuments",
+      "listVfsDocumentsUnder",
+      "findVfsDocument",
+      "findVfsDocumentByType",
+      "findVfsDocumentByPath",
+      "listVfsDocumentsAsync",
+      "listVfsDocumentsUnderAsync",
+      "findVfsDocumentByPathAsync"
     ]
   },
   "skills": [
     {
       "id": "mesh",
       "path": "./skills/mesh/SKILL.md",
-      "description": "Control-server mesh administration, Tailscale SSH, and peer node discovery."
+      "description": "Control-server mesh administration, Tailscale SSH, peer node discovery, and unified cross-node VFS."
     }
   ]
 }

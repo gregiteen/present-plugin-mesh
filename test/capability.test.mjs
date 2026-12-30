@@ -2,7 +2,17 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { builtinModules } from 'node:module';
-import { createControlServer, createHeadscaleApi, buildMeshSshPolicy } from '../capability/index.mjs';
+import {
+  createControlServer,
+  createHeadscaleApi,
+  buildMeshSshPolicy,
+  MemoryVfs,
+  VfsConflictError,
+  parseVfsUri,
+  formatVfsUri,
+  serializeVfsDocument,
+  listVfsDocumentsAsync,
+} from '../capability/index.mjs';
 
 const capDir = new URL('../capability/', import.meta.url);
 const files = fs.readdirSync(capDir).filter((f) => f.endsWith('.mjs'));
@@ -74,4 +84,26 @@ test('an empty policy table reads as unset, a transport failure still throws', a
 test('the default mesh policy excludes root unless asked', () => {
   assert.deepEqual(buildMeshSshPolicy().ssh[0].users, ['autogroup:nonroot']);
   assert.deepEqual(buildMeshSshPolicy({ allowRoot: true }).ssh[0].users, ['autogroup:nonroot', 'root']);
+});
+
+test('folded pure-Node VFS brick enforces SHA-256 preconditions and parses SSSS frontmatter documents', async () => {
+  const parsed = parseVfsUri('vfs://node-1/workspace-a/docs/note.md');
+  assert.equal(parsed.node, 'node-1');
+  assert.equal(parsed.root, 'workspace-a');
+  assert.equal(parsed.path, 'docs/note.md');
+  assert.equal(formatVfsUri(parsed), 'vfs://node-1/workspace-a/docs/note.md');
+
+  const vfs = new MemoryVfs();
+  const docText = serializeVfsDocument({ type: 'fact', title: 'Mesh File Proof' }, 'Verified across nodes.');
+  const first = await vfs.writeAtomic('docs/note.md', docText, { ifAbsent: true });
+  await assert.rejects(() => vfs.writeAtomic('docs/note.md', 'stale', { ifAbsent: true }), VfsConflictError);
+  await assert.rejects(() => vfs.writeAtomic('docs/note.md', 'stale', { version: 'sha256:0000' }), VfsConflictError);
+
+  const updated = await vfs.writeAtomic('docs/note.md', docText, { version: first.version });
+  assert.equal(updated.hash, first.hash);
+
+  const docs = await listVfsDocumentsAsync(vfs, 'docs');
+  assert.equal(docs.length, 1);
+  assert.equal(docs[0].type, 'fact');
+  assert.equal(docs[0].title, 'Mesh File Proof');
 });

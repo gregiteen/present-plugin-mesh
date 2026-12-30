@@ -269,7 +269,12 @@ function enrichPeerWithEntity(peer, ent, extra = {}) {
     labels: Array.isArray(ent?.labels) ? ent.labels : [],
     capabilities: Array.isArray(ent?.capabilities) ? ent.capabilities : [],
     notes: ent?.notes ?? null,
-    title: ent?.title || peer.hostname,
+    title:
+      ent?.title && !/\.mesh\./i.test(ent.title)
+        ? ent.title
+        : peer.os_hostname && /[\s'’]/.test(peer.os_hostname)
+          ? peer.os_hostname
+          : ent?.title || peer.hostname,
     description: ent?.description || null,
     last_heartbeat: ent?.last_heartbeat || null,
     entity_path: ent?.vfs_path || null,
@@ -553,6 +558,10 @@ export async function setMeshNodeAccess(nameOrAddress, accessPatch, options = {}
   const now = new Date().toISOString();
   const { processViaPackageKernel } = await import('./ssss-kernel-bridge.mjs');
   const vfsPath = existing?.vfs_path || `system/mesh-nodes/${meshNodeKey(node.hostname)}.md`;
+  const meta = options.meta && typeof options.meta === 'object' ? options.meta : {};
+  const nextTitle = meta.title || existing?.title || node.hostname;
+  const nextDescription = meta.description || existing?.description || `Mesh node entity for ${node.hostname}.`;
+  const nextHostname = meta.syncHostname && node.hostname ? node.hostname : undefined;
 
   const envelope = existing
     ? {
@@ -561,15 +570,13 @@ export async function setMeshNodeAccess(nameOrAddress, accessPatch, options = {}
         patches: {
           access: merged,
           timestamp: now,
-          // A patch is validated against the whole resulting document, and the
-          // earliest node entities were written before title/description became
-          // required. Without backfilling them here, every write to one of
-          // those documents fails validation forever — the node can never be
-          // given an access record, which is exactly what it needs most.
-          ...(existing.title ? {} : { title: node.hostname }),
-          ...(existing.description
-            ? {}
-            : { description: `Mesh node entity for ${node.hostname}.` }),
+          ...(meta.title ? { title: meta.title } : existing.title ? {} : { title: node.hostname }),
+          ...(meta.description
+            ? { description: meta.description }
+            : existing.description
+              ? {}
+              : { description: `Mesh node entity for ${node.hostname}.` }),
+          ...(nextHostname ? { hostname: nextHostname } : {}),
         },
       }
     : {
@@ -578,8 +585,8 @@ export async function setMeshNodeAccess(nameOrAddress, accessPatch, options = {}
         content: [
           '---',
           'type: mesh_node',
-          `title: ${JSON.stringify(node.hostname)}`,
-          `description: ${JSON.stringify(`Mesh node entity for ${node.hostname}.`)}`,
+          `title: ${JSON.stringify(nextTitle)}`,
+          `description: ${JSON.stringify(nextDescription)}`,
           `timestamp: ${now}`,
           `hostname: ${JSON.stringify(node.hostname)}`,
           `ip: ${node.ip == null ? 'null' : JSON.stringify(node.ip)}`,
