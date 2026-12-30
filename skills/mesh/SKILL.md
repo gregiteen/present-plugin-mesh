@@ -1,7 +1,7 @@
 ---
 name: mesh
 description: "Control-server mesh administration, Tailscale SSH, and peer node discovery."
-version: 0.3.12
+version: 0.3.13
 repo_scoped: false
 ---
 
@@ -30,6 +30,12 @@ total-recall mesh ping  # Mesh ping operation
 total-recall mesh leader  # Read the elected leader and its server port
 total-recall mesh leader-pin  # Change the pinned leader address and optional server port
 total-recall mesh enroll  # Mesh enroll operation
+total-recall mesh preauthkey  # Manage Headscale pre-authentication keys
+total-recall mesh policy  # Inspect or update mesh ACL policy
+total-recall mesh token  # Manage mesh authentication tokens
+total-recall mesh token-status  # Check mesh token presence and validity
+total-recall mesh presence  # Inspect peer node presence state
+total-recall mesh grants  # Manage peer access grants
 ```
 
 ## Access between machines
