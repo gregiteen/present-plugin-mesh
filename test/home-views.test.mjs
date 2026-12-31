@@ -284,7 +284,7 @@ test('scoped Mesh Home subscribes, waits for ready, restricts exact reads and cl
 test('only the exact topology Home opts in and owner-private media metadata stays terminal-only',()=>{
   const manifest=JSON.parse(fs.readFileSync(new URL('../plugin.json',import.meta.url)));
   assert.equal(manifest.ui.elements.find(e=>e.id==='network').props.host.required,true);
-  assert.deepEqual(manifest.ui.elements.find(e=>e.id==='network').props.host.operations,['status','nodes','token-status','leader','presence','operator-presence']);
+  assert.deepEqual(manifest.native_home_reads,['status','nodes','token-status','leader','presence','operator-presence']);
   assert.notEqual(manifest.ui.elements.find(e=>e.id==='panel').props?.host?.required,true);
   for(const op of ['media-roots','media-browse']){
     const command=manifest.cli.subcommands.find(c=>c.name===op);

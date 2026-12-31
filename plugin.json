@@ -5,6 +5,7 @@
   "version": "0.4.3",
   "description": "Control-server mesh administration, Tailscale SSH, peer node discovery, and unified cross-node VFS.",
   "license": "MIT",
+  "native_home_reads": ["status","nodes","token-status","leader","presence","operator-presence"],
   "reuse": {
     "commands": [
       "present auth secret",
@@ -396,7 +397,7 @@
         "tag": "mesh-home",
         "module": "ui/home.js",
         "description": "Mesh network atlas",
-        "props": {"host":{"type":"object","required":true,"operations":["status","nodes","token-status","leader","presence","operator-presence"],"description":"Authenticated read-only scoped host; passive topology only."}},
+        "props": {"host":{"type":"object","required":true,"description":"Authenticated read-only scoped host; passive topology only."}},
         "tokens": [
           "color-background",
           "color-surface",
