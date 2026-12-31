@@ -18,7 +18,7 @@
     "color": "#818cf8",
     "badge": "Mesh Topology",
     "font": "space-grotesk",
-    "logo": "ui/logo.svg",
+    "logo": "ui/present-mesh-logo.svg",
     "provider": {
       "name": "Headscale",
       "url": "https://headscale.net"
