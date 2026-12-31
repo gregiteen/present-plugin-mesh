@@ -40,7 +40,7 @@ test('ssh is an interactive terminal session; scripted operations stay bounded',
   const operations = new Map(manifest.cli.subcommands.map(row => [row.name, row]));
   assert.equal(operations.get('ssh').interactive, true);
   assert.equal(operations.get('ssh').timeout_ms, undefined);
-  const interactive = new Set(['ssh','media-root-enroll','media-root-revoke','media-root-enroll-batch']);
+  const interactive = new Set(['ssh','media-root-enroll','media-root-revoke','media-root-enroll-batch','media-volume-enroll-batch','media-volume-revoke']);
   for (const [name,row] of operations) assert.equal(row.interactive===true,interactive.has(name),name);
   assert.equal(operations.get('media-browse').effect,'read');
   assert.equal(operations.get('media-roots').effect,'read');
@@ -52,6 +52,9 @@ test('ssh is an interactive terminal session; scripted operations stay bounded',
   assert.equal(batch.timeout_ms,undefined);
   assert.deepEqual(batch.args,[]);
   assert.ok(!manifest.native_home_reads.includes(batch.name));
+  for(const n of ['media-volume-discover','media-volume-roots','media-volume-browse','media-volume-enroll-batch','media-volume-revoke']){
+    const op=operations.get(n);assert.equal(op.terminal_only,true);assert.equal(op.sensitive_output,true);assert.ok(!manifest.native_home_reads.includes(n));
+  }
 });
 
 test('package, manifest, lockfile root metadata and skill versions match', () => {

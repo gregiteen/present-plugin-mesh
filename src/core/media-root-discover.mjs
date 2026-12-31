@@ -9,7 +9,7 @@ import {safeName,safeMediaEntryName,recognizedMediaDirectory,enrollMediaRoot} fr
 import {createLocalMediaEnrollmentPlan} from './media-enrollment-plan.mjs';
 const MAX_ENTRIES=2048,MAX_MOUNTS=16,MAX_ROOTS=16,MAX_AGE=120000;
 const deny=code=>{throw Object.assign(Error(code),{code});};
-function localMountEligible(m,pools,platform){
+export function localMountEligible(m,pools,platform){
  if(!m||m.kind!=='filesystem'||!['music-only','unclassified'].includes(m.protection)||typeof m.source!=='string'||typeof m.path!=='string'||!/^\/dev\/[A-Za-z0-9_./-]+$/.test(m.source))return false;
  const p=m.path;
  if(!/^\/(?:Volumes|mnt)\/[^/]+$/.test(p)&&!/^\/media\/[^/]+\/[^/]+$/.test(p))return false;

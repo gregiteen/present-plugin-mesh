@@ -1,7 +1,7 @@
 ---
 name: mesh
 description: "Control-server mesh administration, Tailscale SSH, peer node discovery, and unified cross-node VFS."
-version: 0.4.5
+version: 0.4.6
 repo_scoped: false
 ---
 
@@ -72,6 +72,14 @@ The enrolled metadata cursor remains root-bound and detects directory revisions.
 `present mesh media-root-enroll-batch` is an interactive local Mac owner Terminal command. It rejects noninteractive, remote SSH, detached multiplexer and non-owner/unsupported console sessions before registry access. It generates the current exact discovery plan internally, omits only exactly unchanged authorized roots, displays each new folder, allowed kinds, mount device/inode and full plan digest/expiry, and requires the human to type the exact ENROLL digest challenge. No path, plan-file, yes, approval flag or unattended path. Native SSSS CAS writes all roots plus the one-use plan digest receipt in one state operation. Revocation/concurrent changes, duplicate overlap, stale plan or changed path/mount deny the batch; never retry a conflict without new discovery and human confirmation. Scope is metadata only; no playback, upload, import or byte transport. This is distinct from future Auth-signed remote multi-node approval.
 
 The native Apple Photos app may be observed through Image Generator's existing `photos status` (app availability, not read authorization). Its AppleEvents list is on-demand and capped after enumeration, not a qualified automatic Photos catalog. Do not trigger it unattended; use a native PhotoKit read authorization and change-observer connector for automatic authorized library metadata, never scrape the package.
+
+## Separate recursive owner volume media-only scope
+
+`present mesh media-volume-discover --json` proposes the actual owner home on the internal data volume and eligible mounted local data volumes using current Storage mount/protection metadata and exact root stat. Discovery never lists folders or scans files. `present mesh media-volume-enroll-batch` is local native Mac owner Terminal only, with one human confirmation of every exact volume/path, kinds, exclusions, mount identity, digest and expiry, then one canonical SSSS CAS. No unattended enrollment, path/plan argument or generic VFS permission. This is independent of named dedicated media roots. Other users/system areas and backup/Time Machine volumes are excluded; music-only Storage volumes remain audio only.
+
+`present mesh media-volume-roots --json` lists approved opaque scopes and availability. `present mesh media-volume-browse --scope-id <id> --limit 500 [--cursor <token>] --json` recursively examines only directory metadata and recognized regular media-extension file stats within an exact enrolled mount. Hidden internals, system, backup, mail, credentials/Auth stores, Photos and app/project packages, build/cache dirs, shared/private roots, symlinks, nested mounts and hardlinks are excluded. MIME is extension hint only, never content sniff; file bytes zero. Cursor is encrypted and bound to current scope revision and active directory stamps. Up to 500 items, 1000 visited entries, 12 directory listings and bounded page time, depth and directory size. Unreadable/oversized/deep scopes report incomplete coverage; do not delete stale catalog entries unless a complete scan finishes. Revoked scope is rechecked before and after each CLI page; no path or byte output. Revoke with local owner `media-volume-revoke`. Selected-file version revalidation is host-only metadata; separate Auth playback lease + protected descriptor-based range transport still required.
+
+Spotlight can accelerate a future specifically authorized and indexed scope, but do not query or enable indexing before owner consent. Default current implementation is bounded walker, also works for unindexed eligible volumes. PhotoKit is separate; never crawl Photos library package.
 
 ## Scoped native Home
 

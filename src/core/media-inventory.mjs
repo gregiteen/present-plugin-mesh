@@ -14,8 +14,12 @@ const formats = new Map(Object.entries({
   '.webm':['video','video/webm'], '.mkv':['video','video/x-matroska'],
   '.jpeg':['image','image/jpeg'], '.jpg':['image','image/jpeg'], '.png':['image','image/png'],
   '.webp':['image','image/webp'], '.gif':['image','image/gif'], '.heic':['image','image/heic'],
-  '.tiff':['image','image/tiff'], '.tif':['image','image/tiff']
+  '.tiff':['image','image/tiff'], '.tif':['image','image/tiff'],
+  '.m4b':['audio','audio/mp4'], '.wma':['audio','audio/x-ms-wma'], '.alac':['audio','audio/mp4'],
+  '.avi':['video','video/x-msvideo'], '.mpeg':['video','video/mpeg'], '.mpg':['video','video/mpeg'], '.mts':['video','video/mp2t'], '.m2ts':['video','video/mp2t'], '.3gp':['video','video/3gpp'],
+  '.bmp':['image','image/bmp'], '.heif':['image','image/heif'], '.avif':['image','image/avif'], '.dng':['image','image/x-adobe-dng'], '.cr2':['image','image/x-canon-cr2'], '.nef':['image','image/x-nikon-nef'], '.arw':['image','image/x-sony-arw'], '.raf':['image','image/x-fuji-raf']
 }));
+export const mediaFormatForName = name => formats.get(path.extname(name).toLowerCase())?.slice()??null;
 const kinds = new Set(['audio','video','image']);
 const idPattern = /^[a-f0-9]{32}$/;
 const blocked = /(?:^|[ _-])(?:backup(?:s)?|credentials?|secrets?|keychains?|mail|messages|passwords?|timemachine|time machine)(?:$|[ _.-])/i;
