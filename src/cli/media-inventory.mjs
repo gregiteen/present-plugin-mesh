@@ -1,6 +1,10 @@
 import path from 'node:path';
 import readline from 'node:readline/promises';
 import os from 'node:os';
+import {execFile} from 'node:child_process';
+import {promisify} from 'node:util';
+import {discoverMediaRoots} from '../core/media-root-discover.mjs';
+const exec=promisify(execFile);
 // The host adapter is loaded only for the actual Present CLI invocation.
 import { enrollMediaRoot, validateInventory, publicMediaRoot, browseMediaRoot } from '../core/media-inventory.mjs';
 
@@ -29,6 +33,24 @@ async function terminalApproval(prompt) {
 export async function mediaInventoryCli(operation,argv,deps={}) {
   let nodeId=deps.nodeId,store=deps.store;
   if(!nodeId){const {getMeshHostname}=await import('../core/mesh.mjs');nodeId=getMeshHostname()||os.hostname();}
+  if(operation==='media-root-discover'){
+    argsOf(argv,{'--json':'boolean'});
+    let meshNodeId=deps.meshNodeId,mountSample=deps.mountSample;
+    if(!meshNodeId){
+      const {meshStatus}=await import('../core/status.mjs');
+      const self=(await meshStatus()).nodes?.filter(n=>n.self===true&&n.id!=null)??[];
+      if(self.length!==1)throw Error('Local Mesh identity not verified');
+      meshNodeId=String(self[0].id);
+    }
+    if(!mountSample){
+      try{
+        const {stdout}=await exec('present',['storage','mounts'],{timeout:90000,maxBuffer:4*1024*1024});
+        const rows=JSON.parse(stdout).nodes?.filter(n=>String(n.nodeId)===meshNodeId)??[];
+        if(rows.length===1)mountSample={...rows[0],nodeId:meshNodeId};
+      }catch{/* home candidates remain available, external coverage unknown */}
+    }
+    return discoverMediaRoots({nodeId,meshNodeId,mountSample,home:deps.home??os.homedir()},{...(deps.discoveryOptions??{})});
+  }
   if(!store){
     const {default:runtimeConfig}=await import('../core/config.mjs');
     const {PluginStateStore}=await import('../ssss-store.mjs');

@@ -1,7 +1,7 @@
 ---
 name: mesh
 description: "Control-server mesh administration, Tailscale SSH, peer node discovery, and unified cross-node VFS."
-version: 0.4.3
+version: 0.4.4
 repo_scoped: false
 ---
 
@@ -60,6 +60,12 @@ Use `present mesh media-roots --json` to discover explicitly enrolled local root
 ## Media enrollment receipt prototype
 
 Unregistered plan-only core prototype binds exact eligible root, mount identity, node, allowed types and short-lived digest to a bounded owner approval batch. It has no enrollment method, signer, route or state writes. Future trusted Auth owner step-up and atomic one-use canonical SSSS receipt consumption are required before any mutation; existing device presence is not authorization. Continue using explicit local-terminal enrollment only.
+
+## Automatic media-root discovery (candidate)
+
+`present mesh media-root-discover --json` proposes exact recognized local media folders, including audio, images and video on eligible mounted local Storage volumes. The owner node verifies its own fresh Storage observation; protected backup/system/remote/transient/installer mounts, packages, symlinks, mail, credentials, repositories and shared data are excluded. Discovery is bounded to immediate directory names, no media bytes and no enrollment. A complete plan uses the existing exact-root Auth/SSSS review prototype; the candidate does not mount that approval path. No arbitrary directory argument or broad disk enrollment. Unclassified non-APFS macOS mounts require positive Storage classification; unknown nested folders require separately verified exact scope.
+
+The enrolled metadata cursor remains root-bound and detects directory revisions. Each page provides an opaque root revision and item version (stat identity, not a content hash). Owner catalog should upsert unchanged IDs, refresh changed versions, retain offline observations as unavailable, and remove stale entries only after a complete scan; revocation purges scope. The host-only selected-item lease prototype checks explicit separate playback consent, current grant, source identity and one short range. No actual byte route, copy, export, public URL or playback. Native protected fd confinement and per-range authorization/revocation are required before transport activation. Photos packages remain excluded; PhotoKit OS authorization and visible owner consent are necessary for library metadata and selected assets.
 
 ## Scoped native Home
 

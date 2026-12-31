@@ -2,14 +2,15 @@
   "$schema": "https://github.com/gregiteen/total-recall/blob/main/metadata.plugin.schema.json",
   "id": "mesh",
   "name": "Headscale",
-  "version": "0.4.3",
+  "version": "0.4.4",
   "description": "Control-server mesh administration, Tailscale SSH, peer node discovery, and unified cross-node VFS.",
   "license": "MIT",
   "native_home_reads": ["status","nodes","token-status","leader","presence","operator-presence"],
   "reuse": {
     "commands": [
       "present auth secret",
-      "present deploy status"
+      "present deploy status",
+      "present storage mounts"
     ],
     "owned": "Control-server mesh administration, Headscale server provisioning/updates, Tailscale SSH, peer node discovery, and cross-node VFS file/SSSS document operations."
   },
@@ -109,6 +110,16 @@
           {"name":"limit","label":"Page limit","type":"number","flag":"--limit"},
           {"name":"json","label":"JSON output","type":"boolean","flag":"--json"}
         ]
+      },
+      {
+        "name": "media-root-discover",
+        "description": "Propose exact local media-only folders from verified Storage mount metadata; bounded directory names only, never enroll",
+        "effect": "read",
+        "terminal_only": true,
+        "sensitive_output": true,
+        "output": "json",
+        "timeout_ms": 120000,
+        "args": [{"name":"json","label":"JSON output","type":"boolean","flag":"--json"}]
       },
       {
         "name": "media-root-enroll",

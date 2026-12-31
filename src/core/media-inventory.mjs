@@ -19,6 +19,16 @@ const formats = new Map(Object.entries({
 const kinds = new Set(['audio','video','image']);
 const idPattern = /^[a-f0-9]{32}$/;
 const blocked = /(?:^|[ _-])(?:backup(?:s)?|credentials?|secrets?|keychains?|mail|messages|passwords?|timemachine|time machine)(?:$|[ _.-])/i;
+const protectedMediaName = /^(?:github|git|repos?|repositories|node_modules|vendor|library|application support|applications|system|shared|users|private|tmp|temp|cache|caches|config|settings|cloud[- _]?(?:srv|www)|ai models|macmini-offload)$/i;
+const mediaRootKinds = new Map(Object.entries({
+ music:['audio'],audio:['audio'],songs:['audio'],albums:['audio'],recordings:['audio','video'], 'live recordings':['audio','video'],podcasts:['audio'],audiobooks:['audio'],
+ movies:['video'],videos:['video'],video:['video'],films:['video'],footage:['video'],
+ pictures:['image'],photos:['image','video'],images:['image'],'family photos':['image','video'],
+ media:['audio','video','image'],'media library':['audio','video','image'],'music library':['audio'],'video library':['video'],'photo library':['image','video']
+}));
+export const recognizedMediaDirectory = name => mediaRootKinds.get(String(name).trim().toLowerCase())?.slice()??null;
+export const safeMediaEntryName = name => safeName(name)&&!protectedMediaName.test(name);
+export const mediaDirectoryNames = () => [...mediaRootKinds.keys()];
 const packages = /\.(?:app|bundle|framework|plugin|photoslibrary|photolibrary|musiclibrary|tvlibrary|logicx|band|sparsebundle|backupdb|keychain(?:-db)?|mbox|pkg)$/i;
 export function safeName(name) {
   return typeof name === 'string' && name.length > 0 && name.length <= 255 &&
@@ -49,9 +59,14 @@ export function enrollMediaRoot({ target, label, allowedKinds, nodeId, home=os.h
   if (!Array.isArray(allowedKinds)||!allowedKinds.length||allowedKinds.some(k=>!kinds.has(k))||new Set(allowedKinds).size!==allowedKinds.length) fail('invalid-kinds');
   if (typeof target!=='string'||!path.isAbsolute(target)||target!==path.normalize(target)||target.endsWith(path.sep)) fail('unsafe-root');
   // Never permit a system root, a whole home, a whole mounted volume or its parent.
-  const allowedHome=['Music','Movies','Pictures','Videos'].some(name=>target===path.join(home,name)||target.startsWith(path.join(home,name)+path.sep));
+  const relHome=path.relative(home,target),homeParts=relHome.split(path.sep);
+  const allowedHome=!path.isAbsolute(relHome)&&!relHome.startsWith('..')&&!!recognizedMediaDirectory(homeParts[0])&&homeParts.every(safeMediaEntryName);
   const volume=/^\/(?:Volumes|mnt)\/[^/]+\/[^/]+(?:\/.*)?$/.test(target)||/^\/media\/[^/]+\/[^/]+\/[^/]+(?:\/.*)?$/.test(target);
   if (!allowedHome&&!volume) fail('unsafe-root');
+  if(volume){
+   const parts=target.split('/').slice(target.startsWith('/media/')?4:3);
+   if(!parts.every(safeMediaEntryName))fail('excluded-path');
+  }
   const s=canonicalDirectory(target,io);
   return {id:randomBytes(16).toString('hex'), cursorKey:randomBytes(32).toString('hex'), nodeId, label:label.trim(), target, kinds:allowedKinds, dev:s.dev, ino:s.ino, enrolledAt:new Date().toISOString()};
 }
@@ -65,7 +80,7 @@ export function validateInventory(value,nodeId) {
   return value;
 }
 function inspectDir(root, relative, io) {
-  if (relative && relative.split('/').some(part=>!safeName(part))) fail('excluded-path');
+  if (relative && relative.split('/').some(part=>!safeMediaEntryName(part))) fail('excluded-path');
   const target=relative?path.join(root.target,...relative.split('/')):root.target;
   const first=canonicalDirectory(root.target,io);
   if (!same(first,root)) fail('mount-identity-changed');
@@ -76,7 +91,7 @@ function inspectDir(root, relative, io) {
 export function publicMediaRoot(root, io=fs) {
   let availability='available';
   try { inspectDir(root,'',io); } catch(e){ availability=e.code==='mount-identity-changed'?'changed':e.code==='ENOENT'?'offline':'unavailable'; }
-  return {id:root.id,nodeId:root.nodeId,label:root.label,kinds:root.kinds,availability,enrolledAt:root.enrolledAt};
+  return {id:root.id,nodeId:root.nodeId,label:root.label,kinds:root.kinds,availability,enrolledAt:root.enrolledAt,rootRevision:mediaRootRevision(root)};
 }
 function encodeCursor(root,frames) {
   const iv=randomBytes(12);
@@ -110,7 +125,7 @@ function directoryEntries(dir,io) {
   try {
     for(let entry;(entry=handle.readSync())!==null;) {
       if(++n>MAX_DIR_ENTRIES)fail('directory-too-large');
-      if(safeName(entry.name)&&!entry.isSymbolicLink()) names.push(entry.name);
+      if(safeMediaEntryName(entry.name)&&!entry.isSymbolicLink()) names.push(entry.name);
     }
   }finally{handle.closeSync();}
   return names.sort(compare);
@@ -119,10 +134,10 @@ function directoryEntries(dir,io) {
  * The cursor encodes a bounded DFS position authenticated to the enrolled root and directory
  * revisions. A directory changed since the previous page requires rescan, never silent omission.
  */
-export function browseMediaRoot(root,{limit=50,cursor=null,io=fs}={}) {
+export function browseMediaRoot(root,{limit=50,cursor=null,io=fs,recordSelection}={}) {
   if(!Number.isInteger(limit)||limit<1||limit>100)fail('invalid-limit');
   const available=publicMediaRoot(root,io);
-  const output={schema:'mesh.media-inventory/v1',nodeId:root.nodeId,rootId:root.id,availability:available.availability,items:[],nextCursor:null,exhausted:false,mediaBytesRead:0,metadataOnly:true};
+  const output={schema:'mesh.media-inventory/v1',nodeId:root.nodeId,rootId:root.id,rootRevision:available.rootRevision,availability:available.availability,items:[],nextCursor:null,exhausted:false,mediaBytesRead:0,metadataOnly:true};
   if(available.availability!=='available')return output;
   const frames=decodeCursor(root,cursor);
   for (const frame of frames) if(frame.stamp!==null && stamp(inspectDir(root,frame.relative,io).s)!==frame.stamp)fail('stale-cursor');
@@ -160,12 +175,38 @@ export function browseMediaRoot(root,{limit=50,cursor=null,io=fs}={}) {
     }else if(s.isFile()){
       const format=formats.get(path.extname(name).toLowerCase());
       if(!format||!root.kinds.includes(format[0]))continue;
-      const id=createHash('sha256').update(mac(root.cursorKey,relative+'\0'+s.dev+'\0'+s.ino)).digest('hex');
-      output.items.push({id,title:name,kind:format[0],mime:format[1],bytes:s.size,modifiedAt:s.mtime.toISOString(),availability:'available'});
+      const selection=selectionRecord(root,relative,s,format);
+      output.items.push({id:selection.sourceId,version:selection.version,title:name,kind:format[0],mime:format[1],bytes:s.size,modifiedAt:s.mtime.toISOString(),availability:'available'});
+      if(typeof recordSelection==='function')recordSelection(Object.freeze(selection));
     }
   }
   output.exhausted=frames.length===0;
   output.nextCursor=output.exhausted?null:encodeCursor(root,frames);
   output.visitedEntries=visited;output.visitedDirectories=dirs;
   return output;
+}
+
+/** Stable root identity revision and opaque item version (not a content hash). */
+export function mediaRootRevision(root) {
+ return mac(root.cursorKey,JSON.stringify([root.id,root.nodeId,root.dev,root.ino,root.enrolledAt,[...root.kinds].sort()]));
+}
+function selectionRecord(root,relative,s,format) {
+ const sourceId=createHash('sha256').update(mac(root.cursorKey,relative+'\0'+s.dev+'\0'+s.ino)).digest('hex');
+ const rootRevision=mediaRootRevision(root);
+ const version=mac(root.cursorKey,JSON.stringify([rootRevision,sourceId,s.dev,s.ino,s.size,s.mtimeMs,s.ctimeMs]));
+ return {sourceId,version,rootRevision,rootId:root.id,nodeId:root.nodeId,relative,dev:s.dev,ino:s.ino,bytes:s.size,mtimeMs:s.mtimeMs,ctimeMs:s.ctimeMs,kind:format[0],mime:format[1]};
+}
+/** Host-only metadata revalidation of an exact previously recorded selection.
+ * No arbitrary user path argument, no opening media, no actual transport.
+ */
+export function revalidateRecordedMediaSelection(root,record,{io=fs}={}) {
+ if(!record||record.rootId!==root.id||record.nodeId!==root.nodeId||record.rootRevision!==mediaRootRevision(root)||typeof record.relative!=='string'||!record.relative||record.relative.length>2048||record.relative.split('/').some(p=>!safeMediaEntryName(p)))fail('selection-unavailable');
+ const parts=record.relative.split('/'),name=parts.pop(),parent=parts.join('/');
+ const pre=inspectDir(root,parent,io),target=path.join(pre.target,name),s=io.lstatSync(target);
+ if(!s.isFile()||s.isSymbolicLink()||s.dev!==root.dev||s.nlink!==1||io.realpathSync(target)!==target)fail('selection-unavailable');
+ const post=inspectDir(root,parent,io);if(stamp(post.s)!==stamp(pre.s))fail('directory-changed');
+ const format=formats.get(path.extname(name).toLowerCase());if(!format||!root.kinds.includes(format[0]))fail('selection-unavailable');
+ const current=selectionRecord(root,record.relative,s,format);
+ if(Object.keys(current).some(k=>record[k]!==current[k]))fail('selection-changed');
+ return Object.freeze(current);
 }
