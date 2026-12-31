@@ -240,3 +240,55 @@ test('Home separates execution host and unknown operator/controller from online 
     assert.match(body,/physical location are unknown/);
   } finally { card.remove(); }
 });
+
+test('scoped Mesh Home subscribes, waits for ready, restricts exact reads and clears stale observations', async () => {
+  const home=new MeshHome(),calls=[],pending=[];
+  let scope={status:'resolving',key:null},listener=null;
+  const setScope=(next)=>{scope=next;listener?.(scope);};
+  const host={
+    get scope(){return scope;},
+    onScopeChange(fn){listener=fn;return ()=>{listener=null;};},
+    run(op,args){calls.push([op,args]);return new Promise(resolve=>pending.push({op,resolve}));}
+  };
+  home.host=host;
+  document.body.append(home);
+  try{
+    assert.equal(calls.length,0);
+    assert.match(home.shadowRoot.querySelector('#body').textContent,/Connecting/);
+    setScope({status:'ready',key:'a'});
+    assert.deepEqual(calls.map(c=>c[0]).sort(),['leader','nodes','operator-presence','presence','status','token-status']);
+    assert.ok(calls.every(c=>c[1].join()==='--json'));
+    assert.deepEqual(home.screens.map(s=>s.id),['machines']);
+    await home.show('join');assert.equal(home.screen,'machines');
+    await assert.rejects(home.call('view',['machines','--json']),/passive topology/);
+    await assert.rejects(home.call('media-roots',['--json']),/passive topology/);
+    await assert.rejects(home.call('nodes',['--other']),/passive topology/);
+    const old=pending.splice(0);
+    setScope({status:'offline',key:null});
+    assert.match(home.shadowRoot.querySelector('#body').textContent,/Selected device unavailable/);
+    setScope({status:'ready',key:'b'});
+    const next=pending.splice(0);
+    for(const {op,resolve} of next)resolve(op==='presence'||op==='operator-presence'?{peers:[]}:await normal(op,[]));
+    await home.readPromise;
+    assert.match(home.shadowRoot.querySelector('#body').textContent,/desktop/);
+    for(const {op,resolve} of old)resolve(op==='nodes'?{nodes:[{hostname:'STALE',ip:'old'}]}:op==='presence'||op==='operator-presence'?{peers:[]}:await normal(op,[]));
+    await Promise.resolve();await Promise.resolve();
+    assert.doesNotMatch(home.shadowRoot.textContent,/STALE|SSH handoff|Record login|Ping now|Verify fleet execution|Find a login|LAN address/);
+    assert.equal(home.shadowRoot.querySelector('.roster a'),null);
+    setScope({status:'denied',key:null});
+    assert.doesNotMatch(home.shadowRoot.textContent,/desktop|control.example.test/);
+  }finally{home.remove();}
+  assert.equal(listener,null);
+});
+
+test('only the exact topology Home opts in and owner-private media metadata stays terminal-only',()=>{
+  const manifest=JSON.parse(fs.readFileSync(new URL('../plugin.json',import.meta.url)));
+  assert.equal(manifest.ui.elements.find(e=>e.id==='network').props.host.required,true);
+  assert.deepEqual(manifest.ui.elements.find(e=>e.id==='network').props.host.operations,['status','nodes','token-status','leader','presence','operator-presence']);
+  assert.notEqual(manifest.ui.elements.find(e=>e.id==='panel').props?.host?.required,true);
+  for(const op of ['media-roots','media-browse']){
+    const command=manifest.cli.subcommands.find(c=>c.name===op);
+    assert.equal(command.terminal_only,true);
+    assert.equal(command.sensitive_output,true);
+  }
+});

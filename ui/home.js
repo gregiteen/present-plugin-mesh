@@ -3,6 +3,7 @@ const DASH = '—';
 const words = value => typeof value === 'string' && value ? value : DASH;
 const list = value => Array.isArray(value) ? value : [];
 const LEGACY_SCREENS = new Set(['flows', 'placement', 'boundary', 'join']);
+const SCOPED_READS = new Set(['status','nodes','token-status','leader','presence','operator-presence']);
 
 export function asObject(result) {
   if (result == null || result.ok === false) return null;
@@ -84,6 +85,7 @@ export class MeshHome extends HTMLElement {
     super();
     this._host = null;
     this._unsubTheme = null;
+    this._unsubScope = null;this._scopeEpoch=0;this._scopeFingerprint=null;this._scopeState=null;
     this.status = null; this.nodes = null; this.credential = null; this.doctor = null; this.leader = null;
     this.errors = {}; this.views = {}; this.loading = {}; this.pings = {};
     this.screen = 'machines'; this.selected = null; this.filters = new Set();
@@ -95,6 +97,7 @@ export class MeshHome extends HTMLElement {
   }
 
   set host(value) {
+    if(this._host!==value){this._unsubScope?.();this._unsubScope=null;this._scopeFingerprint=null;this._scopeEpoch++;}
     this._host = value || null;
     if (typeof this._unsubTheme === 'function') {
       try { this._unsubTheme(); } catch {}
@@ -105,6 +108,7 @@ export class MeshHome extends HTMLElement {
     if (typeof value?.surface?.onThemeChange === 'function') {
       this._unsubTheme = value.surface.onThemeChange(next => this._applyTheme(next));
     }
+    if(this.isConnected)this._bindScope();
   }
 
   get host() {
@@ -112,10 +116,27 @@ export class MeshHome extends HTMLElement {
   }
 
   _applyTheme(theme) {
-    this.setAttribute('data-theme', theme === 'dark' ? 'dark' : 'light');
+    const dark=theme==='dark'||theme?.darkMode===true||theme?.surface==='ink-dark';
+    this.setAttribute('data-theme',dark?'dark':'light');
   }
 
+  get scoped() {return Boolean(this.host?.scope && typeof this.host.onScopeChange==='function');}
+  _bindScope(){
+    if(!this.scoped)return;
+    if(!this._unsubScope)this._unsubScope=this.host.onScopeChange(s=>this._observeScope(s));
+    this._observeScope(this.host.scope);
+  }
+  _observeScope(scope){
+    const fingerprint=JSON.stringify([scope?.status,scope?.key]);
+    if(this._scopeFingerprint===fingerprint)return;
+    this._scopeFingerprint=fingerprint;this._scopeState=scope?.status||'unavailable';this._scopeEpoch++;
+    this.status=this.nodes=this.credential=this.doctor=this.leader=null;this.errors={};this.views={};this.loading={};this.pings={};
+    this.selected=null;this.vfsListing=this.vfsDocs=null;this.vfsTargetUri='';this.busy=false;this.readPromise=null;this.actionMessage='';this.loginDrafts={};this.screen='machines';this.lastAttempt=null;
+    this.paint();
+    if(this._scopeState==='ready')void this.read();
+  }
   get screens() {
+    if(this.scoped)return [{id:'machines',label:'Machines & Topology'}];
     return [
       { id: 'machines', label: 'Machines & Topology' },
       { id: 'control', label: 'Control & Domain' },
@@ -131,10 +152,12 @@ export class MeshHome extends HTMLElement {
       this._applyTheme(this._host?.surface?.theme?.() || (dark ? 'dark' : 'light'));
     }
     this.render();
-    void this.read();
+    if(this.scoped)this._bindScope();else void this.read();
   }
 
   disconnectedCallback() {
+    this._unsubScope?.();this._unsubScope=null;
+    if(this.scoped){this._scopeFingerprint=null;this._scopeEpoch++;this._scopeState='unavailable';}
     if (typeof this._unsubTheme === 'function') {
       try { this._unsubTheme(); } catch {}
       this._unsubTheme = null;
@@ -143,24 +166,30 @@ export class MeshHome extends HTMLElement {
 
   async call(operation, args = []) {
     if (!this.host?.run) throw new Error('Mesh command runner unavailable. Open this view in the dashboard.');
+    if(this.scoped&&(this._scopeState!=='ready'||!SCOPED_READS.has(operation)||args.some(arg=>arg!=='--json')))throw new Error('This scoped Mesh Home supports passive topology reads only.');
     const result = await this.host.run(operation, args);
     if (result?.ok === false) throw new Error('Owner command failed. Inspect its CLI result.');
     return result;
   }
 
   async readOne(key, op, args) {
+    const epoch=this._scopeEpoch;
+    if(this.scoped&&this._scopeState!=='ready')return;
     this[key] = null; delete this.errors[key]; this.paint();
     try {
       const value = asObject(await this.call(op, args));
+      if(epoch!==this._scopeEpoch)return;
       if (!value || key === 'doctor' && !Array.isArray(value) || key !== 'doctor' && Array.isArray(value)) throw new Error('Command returned an unreadable observation.');
       if (key === 'nodes' && !Array.isArray(value.nodes)) throw new Error('Mesh did not return a node list.');
       if (key === 'credential' && typeof value.present !== 'boolean') throw new Error('Auth did not return credential presence.');
       this[key] = value;
-    } catch (error) { this.errors[key] = key === 'credential' ? 'Credential status is unavailable from Auth.' : error.message; }
-    this.paint();
+    } catch (error) { if(epoch!==this._scopeEpoch)return;this.errors[key] = key === 'credential' ? 'Credential status is unavailable from Auth.' : error.message; }
+    if(epoch===this._scopeEpoch)this.paint();
   }
 
   read() {
+    if(this.scoped&&this._scopeState!=='ready')return Promise.resolve();
+    const epoch=this._scopeEpoch;
     if (this.busy) return this.readPromise;
     if (!this.loading.doctor) { this.doctor = null; delete this.errors.doctor; }
     this.busy = true; this.lastAttempt = new Date().toISOString(); this.pings = {}; this.paint();
@@ -168,7 +197,7 @@ export class MeshHome extends HTMLElement {
       this.readOne('status', 'status', ['--json']), this.readOne('nodes', 'nodes', ['--json']),
       this.readOne('credential', 'token-status', ['--json']),
       this.readOne('leader', 'leader', ['--json']), this.readView(this.screen, true),
-    ]).finally(() => { this.busy = false; this.paint(); });
+    ]).finally(() => { if(epoch===this._scopeEpoch){this.busy = false; this.paint();} });
     return this.readPromise;
   }
 
@@ -180,28 +209,36 @@ export class MeshHome extends HTMLElement {
   }
 
   async readView(screen, force = false) {
+    const epoch=this._scopeEpoch;
+    if(this.scoped&&(this._scopeState!=='ready'||screen!=='machines'))return;
     if (this.loading[screen]) return this.loading[screen];
     if (this.views[screen] && !force) return;
     delete this.views[screen]; delete this.errors[`view-${screen}`];
     this.loading[screen] = (async () => {
       try {
-        const view = asObject(await this.call('view', [screen, '--json']));
+        // The native scoped Home never invokes the broad cross-owner `view` command.
+        // Read only two exact passive Mesh receipts.
+        const view = this.scoped ? {sources:Object.fromEntries(await Promise.all([['presence','presence'],['operatorPresence','operator-presence']].map(async ([name,op])=>{
+          try{return [name,{ok:true,data:asObject(await this.call(op,['--json']))}];}catch{return [name,{ok:false,error:'Observation unavailable'}];}
+        })))} : asObject(await this.call('view', [screen, '--json']));
+        if(epoch!==this._scopeEpoch)return;
         if (!view?.sources || typeof view.sources !== 'object') throw new Error('Screen sources were not returned.');
         this.views[screen] = view;
-      } catch (error) { this.errors[`view-${screen}`] = error.message; }
-      finally { delete this.loading[screen]; this.paint(); }
+      } catch (error) { if(epoch===this._scopeEpoch)this.errors[`view-${screen}`] = error.message; }
+      finally { if(epoch===this._scopeEpoch){delete this.loading[screen]; this.paint();} }
     })();
     this.paint(); return this.loading[screen];
   }
 
   async show(screen) {
+    if(this.scoped&&screen!=='machines')return;
     if (!this.screens.some(s => s.id === screen) && !LEGACY_SCREENS.has(screen)) return;
     this.screen = screen; this.confirmEnrollment = false; this.paint();
     if (this.busy) await this.readPromise;
     await this.readView(screen);
   }
 
-  canRun(operation) { return Array.isArray(this.host?.operations) && this.host.operations.includes(operation); }
+  canRun(operation) { if(this.scoped)return false;return Array.isArray(this.host?.operations) && this.host.operations.includes(operation); }
 
   async ping(node) {
     this.pings[node.ip] = { state: 'checking' }; this.paint();
@@ -379,13 +416,13 @@ export class MeshHome extends HTMLElement {
     ].map(([title, value]) => this.el('div', {}, this.el('strong', { text: title }), this.el('span', { text: value }))));
     root.querySelector('#tabs').replaceChildren(...this.screens.map(screen => this.button(screen.label, () => void this.show(screen.id), { role: 'tab', id: `tab-${screen.id}`, 'aria-selected': String(tabId === screen.id), 'aria-controls': 'body' })));
     root.querySelector('#controls').replaceChildren(
-      this.button(this.busy ? 'Reading…' : 'Refresh network', () => void this.read(), { id: 'refresh', ...(this.busy ? { disabled: '' } : {}) }),
+      this.button(this.busy ? 'Reading…' : 'Refresh network', () => void this.read(), { id: 'refresh', ...(this.busy||this.scoped&&this._scopeState!=='ready' ? { disabled: '' } : {}) }),
       ...(this.canRun('doctor') ? [this.button(this.loading.doctor ? 'Verifying…' : 'Verify fleet execution', () => void this.readDoctor(), { id: 'verify-fleet', ...(this.loading.doctor ? { disabled: '' } : {}) })] : [])
     );
     root.querySelector('#errors').replaceChildren(...Object.entries(this.errors).map(([key, error]) => this.text(`${key}: ${error}`, 'error')), ...(status?.control?.error || status?.control?.reason ? [this.text(`Control: ${status.control.error || status.control.reason}`, 'error')] : []), ...(this.actionMessage ? [this.text(this.actionMessage)] : []));
     const nodes = joinNodes(roster, this.doctor);
     const body = root.querySelector('#body'); body.setAttribute('aria-labelledby', `tab-${tabId}`);
-    const firstRun = status?.configured === false && ['no-headscale-api-key', 'no-control-url'].includes(status.control?.reason);
+    const firstRun = !this.scoped && status?.configured === false && ['no-headscale-api-key', 'no-control-url'].includes(status.control?.reason);
     const rendered = firstRun
       ? this.firstRun()
       : this.screen === 'machines' ? this.machinesAndTopology(nodes)
@@ -396,7 +433,7 @@ export class MeshHome extends HTMLElement {
       : this.screen === 'placement' ? this.placement(nodes)
       : this.screen === 'boundary' ? this.boundary(nodes)
       : this.join();
-    body.replaceChildren(rendered);
+    body.replaceChildren(this.scoped&&this._scopeState!=='ready'?this.section('Mesh',this.text(this._scopeState==='resolving'?'Connecting…':'Selected device unavailable.','muted')):rendered);
     root.querySelector('#foot').textContent = this.lastAttempt ? `Last refresh attempted ${this.lastAttempt}. Hardware and access records retain their own dates.` : 'No observations yet.';
     if (focusKey) [...root.querySelectorAll('button,input,select,summary,a')].find(element => element.getAttribute(focusKey[0]) === focusKey[1])?.focus({ preventScroll: true });
   }
@@ -426,7 +463,7 @@ export class MeshHome extends HTMLElement {
     const presence = this.section('Where is the operator?', this.text(message, 'muted'),
       this.text(host ? `Receipt execution host: ${host} (not the controlling device)` : 'Receipt execution host unknown', 'muted'),
       this.text('Remote session host and physical location are unknown unless independently verified. Online mesh machines are not proof of operator activity.', 'muted'));
-    return this.el('div', {}, presence, this.machines(nodes), this.placement(nodes));
+    return this.el('div', {}, presence, this.machines(nodes), this.scoped ? null : this.placement(nodes));
   }
 
   machines(nodes) {
@@ -445,7 +482,7 @@ export class MeshHome extends HTMLElement {
         this.el('span', { text: node.label, dataset: { tone: node.tone } }),
         this.el('small', { text: this.presenceFor(node) }),
       );
-      const remote = typeof node.id === 'string' && node.id.trim() ? this.el('a', {
+      const remote = !this.scoped && typeof node.id === 'string' && node.id.trim() ? this.el('a', {
         class: 'remote-link', text: 'Remote', 'aria-label': `Remote for ${hostname}`,
         href: `/remote/?${new URLSearchParams({ node: node.id })}`, target: '_top',
         onclick: event => this.openRemote(event, hostname),
@@ -483,14 +520,15 @@ export class MeshHome extends HTMLElement {
       ['Login', node.self || !applicable ? 'na' : node.access_state === 'configured' ? 'passed' : 'failed', node.self ? 'Not applicable · local execution' : !applicable ? 'Not applicable · no remote shell on this device' : node.access_state === 'configured' ? `Recorded ${words(node.access?.ssh_user)} · verified ${words(node.access?.verified_at)}` : 'No SSH login recorded'],
       ['Run', !applicable ? 'na' : node.reach === 'reachable' ? 'passed' : node.reach === 'unreachable' ? 'failed' : 'checking', !applicable ? 'Not applicable' : node.reach === 'reachable' ? 'Probe command executed' : node.reason || 'Not yet checked'],
     ];
+    if(this.scoped)return this.section(displayName,this.text(words(node.os),'muted'),this.el('div',{class:'ladder'},rungs.filter(([name])=>name==='Control').map(([name,state,evidence])=>this.el('div',{class:'rung',dataset:{state}},this.el('strong',{text:name}),this.text(evidence,'muted')))),this.fields([['Heartbeat recorded',node.last_heartbeat]]));
     const actions = !node.self && node.ip && this.canRun('ping')
       ? this.el('div', { class: 'actions' }, this.button('Ping now', () => void this.ping(node))) : null;
     const detail = this.section(displayName, this.text(`${displayName !== hostname ? `${hostname} · ` : ''}${words(node.ip)} · ${words(node.os)}`, 'muted'), this.el('div', { class: 'ladder' }, rungs.map(([name, state, evidence]) => this.el('div', { class: 'rung', dataset: { state } }, this.el('strong', { text: name }), this.el('div', {}, this.el('b', { text: state === 'na' ? 'Not applicable' : state === 'checking' ? 'Not yet checked' : state === 'passed' ? 'Passed' : 'Failed' }), this.text(evidence, 'muted'))))), actions);
-    if (node.loginApplicable && node.access_state !== 'configured') {
+    if (!this.scoped && node.loginApplicable && node.access_state !== 'configured') {
       if (this.canRun('access')) detail.append(this.button('Find a login', () => void this.action('access', ['discover', node.ip], 'Login discovery')), this.loginForm(node));
       else detail.append(this.text('This Home is read-only. Find or record a login through the CLI.'), this.command(`present mesh access discover ${node.ip}\npresent mesh access ${node.ip} --user <login>`));
     }
-    if (node.reach === 'reachable' && !node.self) detail.append(this.text('SSH handoff'), this.command(`present mesh ssh ${node.ip}`));
+    if (!this.scoped && node.reach === 'reachable' && !node.self) detail.append(this.text('SSH handoff'), this.command(`present mesh ssh ${node.ip}`));
     detail.append(this.el('h3', { text: 'Recorded earlier' }), this.fields([
       ['Hardware measured', node.io?.measured_at], ['Login source', node.access?.source], ['Login verified', node.access?.verified_at], ['Heartbeat recorded', node.last_heartbeat], ['LAN address', node.lan_ip],
     ]), this.text('Only physical LAN and mesh addresses are shown; a recorded heartbeat is not a live probe.', 'muted'));
