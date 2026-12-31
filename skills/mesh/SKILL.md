@@ -51,6 +51,12 @@ present mesh grants <list|add|remove>  # Manage which enrolled machines may read
 
 `present mesh vfs` unifies local workspace roots (`FileSystemVfs`) and enrolled mesh peers (`MeshVfs`) behind `vfs://<node>/<root>/<path>` URIs with SHA-256 version preconditions (`--version`, `--if-absent`, `--if-present`), hash-verified cross-node `copy` and `sync`, SSSS Markdown frontmatter queries (`docs`), and workspace VFS adoption audits (`audit`). Standalone applications can vendor the host-free pure-Node brick from `capability/index.mjs` (`createVfs`, `UnifiedVfs`, `MeshVfs`, `FileSystemVfs`, `MemoryVfs`, `listVfsDocumentsAsync`).
 
+## Private media metadata inventory
+
+Use `present mesh media-roots --json` to discover explicitly enrolled local roots and fresh availability. An operator on the local terminal may enroll or revoke one exact root with `present mesh media-root-enroll --path <directory> --label <name> --kinds audio,video,image` and `present mesh media-root-revoke --root-id <id>`. The prompt requires explicit confirmation; SSH and noninteractive enrollment fail closed. Root enrollment does not grant playback.
+
+`present mesh media-browse --root-id <id> --limit 50 [--cursor <token>] --json` reports metadata only, for the enrolled local mount. Keep signed cursors server-side; do not expose them in public/browser output. Continue until exhausted; stale cursors require a fresh scan. Images, audio and video are classified by extension only. No media bytes, paths, transfers, thumbnails or playback routes are provided. An authorized peer may run the read-only CLI via Mesh exec using validated root IDs. Never automatically enroll an entire drive, shared root, system folder, backup, credential folder, email directory, library package or symlink. Report unavailable devices/root mounts honestly.
+
 ## Access between machines
 
 By default, an agent on any enrolled machine reaches every other enrolled machine through Present auth and mesh. Access narrows only where the operator has set an explicit limit, and a limit must hold the same way through the CLI, the API and dispatch. `present mesh access verify --all-pairs` proves execution from each configured machine to every other.

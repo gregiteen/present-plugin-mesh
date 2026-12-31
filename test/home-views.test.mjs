@@ -68,6 +68,9 @@ test('four --ph-* domain views and persistent control details replace command-or
   assert.equal(card.getAttribute('data-theme'), 'light');
   await card.show('files');
   assert.match(card.shadowRoot.textContent, /Unified Mesh VFS/);
+  assert.match(card.shadowRoot.textContent, /Private media inventory/);
+  assert.match(card.shadowRoot.textContent, /Local operator-approved roots only/);
+  assert.doesNotMatch(card.shadowRoot.textContent,/media-root-enroll|media-browse --root-id/);
   card.remove();
 });
 test('roster opens Remote using an encoded stable ID and preserves link focus', async () => {

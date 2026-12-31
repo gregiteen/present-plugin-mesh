@@ -14,6 +14,11 @@ import { grantsCli } from './src/cli/grants.mjs';
 export async function run(argv = []) {
   const args = argv.slice(3);
   const sub = args[0] || 'status';
+  if (['media-roots','media-browse','media-root-enroll','media-root-revoke'].includes(sub)) {
+    const { mediaInventoryCli } = await import('./src/cli/media-inventory.mjs');
+    console.log(JSON.stringify(await mediaInventoryCli(sub,args.slice(1))));
+    return;
+  }
   if (sub === 'vfs') {
     const { vfsCli } = await import('./src/cli/vfs.mjs');
     await vfsCli(args.slice(1));

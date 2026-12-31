@@ -40,7 +40,10 @@ test('ssh is an interactive terminal session; scripted operations stay bounded',
   const operations = new Map(manifest.cli.subcommands.map(row => [row.name, row]));
   assert.equal(operations.get('ssh').interactive, true);
   assert.equal(operations.get('ssh').timeout_ms, undefined);
-  for (const [name, row] of operations) if (name !== 'ssh') assert.notEqual(row.interactive, true, name);
+  const interactive = new Set(['ssh','media-root-enroll','media-root-revoke']);
+  for (const [name,row] of operations) assert.equal(row.interactive===true,interactive.has(name),name);
+  assert.equal(operations.get('media-browse').effect,'read');
+  assert.equal(operations.get('media-roots').effect,'read');
 });
 
 test('package and manifest versions match', () => {

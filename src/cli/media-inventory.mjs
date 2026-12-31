@@ -1,0 +1,76 @@
+import path from 'node:path';
+import readline from 'node:readline/promises';
+import os from 'node:os';
+// The host adapter is loaded only for the actual Present CLI invocation.
+import { enrollMediaRoot, validateInventory, publicMediaRoot, browseMediaRoot } from '../core/media-inventory.mjs';
+
+const idPattern=/^[a-f0-9]{32}$/;
+const empty=()=>({schema:'mesh.media-roots/v1',roots:[]});
+function argsOf(argv, allowed) {
+  const result=Object.create(null);
+  for(let i=0;i<argv.length;i++){
+    const key=argv[i];
+    if(!Object.hasOwn(allowed,key)||Object.hasOwn(result,key))throw new Error('Invalid or repeated option: '+key);
+    if(allowed[key]==='boolean')result[key]=true;
+    else {
+      const value=argv[++i];if(!value||value.startsWith('--'))throw new Error('Missing value: '+key);
+      result[key]=value;
+    }
+  }
+  return result;
+}
+async function terminalApproval(prompt) {
+  if(!process.stdin.isTTY||!process.stdout.isTTY)throw new Error('Enrollment requires a local interactive operator terminal; no web or scripted enrollment.');
+  // SSH sessions and detached execution are not operator-enrollment surfaces.
+  if(process.env.SSH_CONNECTION||process.env.SSH_TTY)throw new Error('Enroll media on the local operator terminal.');
+  const rl=readline.createInterface({input:process.stdin,output:process.stdout});
+  try{return (await rl.question(prompt))==='ENROLL';}finally{rl.close();}
+}
+export async function mediaInventoryCli(operation,argv,deps={}) {
+  let nodeId=deps.nodeId,store=deps.store;
+  if(!nodeId){const {getMeshHostname}=await import('../core/mesh.mjs');nodeId=getMeshHostname()||os.hostname();}
+  if(!store){
+    const {default:runtimeConfig}=await import('../core/config.mjs');
+    const {PluginStateStore}=await import('../ssss-store.mjs');
+    store=new PluginStateStore(path.join(runtimeConfig.globalBrainDir,'config','mesh-private-media-'+nodeId.replace(/[^A-Za-z0-9_.-]/g,'_')+'.json'),'mesh');
+  }
+  const read=()=>validateInventory(store.read(empty()),nodeId);
+  if(operation==='media-roots'){
+    argsOf(argv,{'--json':'boolean'});
+    return {schema:'mesh.media-roots/v1',nodeId,roots:read().roots.map(root=>publicMediaRoot(root))};
+  }
+  if(operation==='media-browse'){
+    const opts=argsOf(argv,{'--root-id':'string','--cursor':'string','--limit':'string','--json':'boolean'});
+    if(!idPattern.test(opts['--root-id']||''))throw new Error('Invalid root ID');
+    const root=read().roots.find(r=>r.id===opts['--root-id']);
+    if(!root)throw new Error('Unenrolled media root');
+    if(opts['--limit']!==undefined&&!/^\d{1,3}$/.test(opts['--limit']))throw new Error('Invalid limit');
+    try{return browseMediaRoot(root,{limit:opts['--limit']===undefined?50:Number(opts['--limit']),cursor:opts['--cursor']});}
+    catch(err){throw new Error('Media metadata failed: '+(/^[A-Za-z0-9-]+$/.test(err?.code||'')?err.code:'unknown'));}
+  }
+  if(operation==='media-root-enroll'){
+    const opts=argsOf(argv,{'--path':'string','--label':'string','--kinds':'string'});
+    const root=enrollMediaRoot({nodeId,target:opts['--path'],label:opts['--label'],allowedKinds:opts['--kinds']?.split(','),...(deps.home?{home:deps.home}:{})});
+    let config=read();
+    if(config.roots.length>=100||config.roots.some(r=>r.target===root.target))throw new Error('Duplicate root or enrollment limit reached');
+    if(!await (deps.approve||terminalApproval)('Authorize metadata-only inventory of '+root.target+' ['+root.kinds.join(', ')+'] on '+nodeId+'? Type ENROLL: '))throw new Error('Enrollment cancelled');
+    // Recheck path after consent and reread state for the native revision precondition.
+    const latest=publicMediaRoot(root);
+    if(latest.availability!=='available')throw new Error('Root changed before enrollment');
+    config=read();
+    if(config.roots.length>=100||config.roots.some(r=>r.target===root.target))throw new Error('Duplicate root or enrollment limit reached');
+    store.write({...config,roots:[...config.roots,root]});
+    return {enrolled:latest};
+  }
+  if(operation==='media-root-revoke'){
+    const opts=argsOf(argv,{'--root-id':'string'});
+    if(!idPattern.test(opts['--root-id']||''))throw new Error('Invalid root ID');
+    let config=read(),root=config.roots.find(r=>r.id===opts['--root-id']);
+    if(!root)throw new Error('Unenrolled media root');
+    if(!await (deps.approve||terminalApproval)('Revoke private inventory of '+root.label+'? Type ENROLL to confirm: '))throw new Error('Revocation cancelled');
+    config=read();
+    store.write({...config,roots:config.roots.filter(r=>r.id!==root.id)});
+    return {revoked:root.id};
+  }
+  throw new Error('Unknown media inventory operation');
+}

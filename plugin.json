@@ -87,6 +87,43 @@
     "handler": "./cli.mjs",
     "subcommands": [
       {
+        "name": "media-roots",
+        "description": "Report private operator-enrolled local media roots and current mount availability; no paths or media bytes",
+        "effect": "read",
+        "output": "json"
+      },
+      {
+        "name": "media-browse",
+        "description": "Read one bounded metadata page from an enrolled local media root; no playback or file bytes",
+        "effect": "read",
+        "output": "json",
+        "timeout_ms": 60000,
+        "args": [
+          {"name":"rootId","label":"Enrolled root ID","type":"string","flag":"--root-id","required":true},
+          {"name":"cursor","label":"Opaque cursor","type":"string","flag":"--cursor"},
+          {"name":"limit","label":"Page limit","type":"number","flag":"--limit"},
+          {"name":"json","label":"JSON output","type":"boolean","flag":"--json"}
+        ]
+      },
+      {
+        "name": "media-root-enroll",
+        "description": "Local operator terminal only: explicitly authorize an exact media directory for metadata inventory",
+        "effect": "write",
+        "interactive": true,
+        "args": [
+          {"name":"path","label":"Exact local media directory","type":"string","flag":"--path","required":true},
+          {"name":"label","label":"Private display name","type":"string","flag":"--label","required":true},
+          {"name":"kinds","label":"Comma-separated audio,video,image","type":"string","flag":"--kinds","required":true}
+        ]
+      },
+      {
+        "name": "media-root-revoke",
+        "description": "Local operator terminal only: remove an enrolled media metadata root",
+        "effect": "write",
+        "interactive": true,
+        "args": [{"name":"rootId","label":"Enrolled root ID","type":"string","flag":"--root-id","required":true}]
+      },
+      {
         "name": "file",
         "description": "Transfer a file through authenticated mesh access and verify its destination hash",
         "effect": "write",

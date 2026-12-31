@@ -747,7 +747,12 @@ export class MeshHome extends HTMLElement {
           )
         : null;
 
-    return this.el('div', {}, summary, resultsBlock, this.el('div', { class: 'panes' }, peerBlock, rootsBlock));
+    // Private media names and enrollment are deliberately not exposed through
+    // the generic dashboard bridge. MediaMix must use its owner-scoped catalog.
+    const privateMedia = this.section('Private media inventory',
+      this.text('Audio · Video · Images', 'muted'),
+      this.text('Local operator-approved roots only. Metadata, not playback.', 'muted'));
+    return this.el('div', {}, summary, privateMedia, resultsBlock, this.el('div', { class: 'panes' }, peerBlock, rootsBlock));
   }
 
   firstRun() {
