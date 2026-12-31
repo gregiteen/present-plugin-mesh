@@ -85,3 +85,9 @@ total-recall mesh file put <node> <source> <destination>
 `leader` reads election state. Use the declared `leader-pin` write operation to change it. Issue enrollment keys with `mesh preauthkey` in an interactive terminal. Enrollment keys are unavailable through JSON or captured output.
 
 Raw commands this plugin owns: `ssh`, `scp`, `tailscale status` and `tailscale ping`.
+
+## Fresh capability and placement evidence
+
+Use `present mesh capabilities --json` (or `present mesh doctor --resources --json`) for time-bounded local and reachable peer resource probes. A missing GPU or untested runtime is unknown; installed binaries are not a service readiness claim. The optional Ollama loopback version endpoint provides reachable/unavailable/untested only; inference/model readiness is not implied. Use `"services":["ollama"]` to require that observed endpoint. Memory on macOS is the conservative free-plus-speculative measure; Linux uses MemAvailable. Disk is the login home volume, not every attached drive.
+
+`present mesh placement --constraints-json '{"tools":["ffmpeg"],"minDiskGiB":8,"minRamGiB":1}' --json` ranks only eligible fresh observations and includes rejection reasons. No dispatch, lease, install, shared-memory aggregation or policy mutation is performed. Project Manager owns compute admission.

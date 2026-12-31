@@ -47,7 +47,7 @@ const MAX_EXEC_TIMEOUT_SECONDS = 590;
 // `job --wait` polls inside the same 600 s runner budget.
 const MAX_JOB_WAIT_SECONDS = 570;
 // Commands that read live peers or this machine's own identity.
-const LIVE_STATUS_COMMANDS = new Set(['doctor', 'diagnostics', 'nodes', 'ssh', 'exec', 'job', 'access', 'leader', 'ping', 'latency']);
+const LIVE_STATUS_COMMANDS = new Set(['doctor', 'diagnostics', 'capabilities', 'placement', 'nodes', 'ssh', 'exec', 'job', 'access', 'leader', 'ping', 'latency']);
 
 /**
  * The command line the node's shell runs for `exec`. One argument is already a shell
@@ -74,6 +74,8 @@ function printHelp() {
     view <screen>          Read Machines, Control, Access, Files, Flows, Placement, Boundary or Join sources (--json)
     vfs <subcommand>       Unified Virtual File System across local roots and mesh peers (status|roots|list|stat|read|write|append|remove|copy|sync|docs|audit)
     doctor                 Probe reachability & compute capabilities across all nodes
+    capabilities           Probe fresh local and configured online peer resources (--json)
+    placement --constraints-json <JSON>  Recommend a node using fresh evidence; never dispatch
     nodes                  List mesh nodes and how to reach each one
     token-status           Read whether Auth has a saved mesh credential (--json)
     token status           Show credential presence and its Auth binding
@@ -237,6 +239,19 @@ export default async function meshCli(argv = []) {
     if (command === 'status') {
       const info = await describeHeadscaleAvailability(brainDir);
       console.log(JSON.stringify(info, null, 2));
+      return;
+    }
+
+    if (command === 'capabilities' || command === 'placement' || ((command === 'doctor' || command === 'diagnostics') && args.includes('--resources'))) {
+      const { collectCapabilities, recommendPlacement, validateConstraints } = await import('../core/mesh-capabilities.mjs');
+      const opts = args.filter(a => a !== '--json' && a !== '--resources');
+      let constraints = null;
+      if (command === 'placement') {
+        if (opts.length !== 2 || opts[0] !== '--constraints-json') throw Error('placement requires --constraints-json <JSON>');
+        constraints = validateConstraints(JSON.parse(opts[1]));
+      } else if (opts.length) throw Error('capabilities accepts only --json');
+      const snapshot = await collectCapabilities({vaultRoot});
+      console.log(JSON.stringify(constraints ? recommendPlacement(snapshot, constraints) : snapshot));
       return;
     }
 

@@ -1,7 +1,7 @@
 ---
 name: mesh
 description: "Control-server mesh administration, Tailscale SSH, peer node discovery, and unified cross-node VFS."
-version: 0.4.0
+version: 0.4.1
 repo_scoped: false
 ---
 
@@ -22,8 +22,10 @@ present mesh probe  # Verify control server API authentication (exits 1 when unv
 present mesh view <machines|control|access|files|flows|placement|boundary|join> --json  # Read independent owner observations for mesh screens
 present mesh vfs <status|roots|list|stat|read|write|append|remove|copy|sync|docs|audit> [--json]  # Unified VFS across local roots and mesh peers
 present mesh file put <node> <source> <destination>  # Transfer a file through authenticated mesh access and verify its destination hash
+present mesh capabilities --json  # Fresh bounded CPU/RAM/home-volume/load/runtime evidence
+present mesh placement --constraints-json '{"tools":["ffmpeg"],"minDiskGiB":8}' --json  # Advisory only; Project Manager owns admission
 present mesh nodes [--json]  # List mesh nodes and how to reach each one
-present mesh doctor [--json]  # Probe reachability and compute capabilities across all nodes
+present mesh doctor [--json] [--resources]  # Probe reachability and compute capabilities across all nodes
 present mesh ssh <node> [cmd]  # Interactive terminal session on a node
 present mesh exec <node> [--timeout <s>] <cmd>  # Scripted command: 60 s by default, up to 590 s
 present mesh job <node> <id> [--wait <s>] [--tail <n>] [--remove] [--json]  # Read a detached job started with exec --detach

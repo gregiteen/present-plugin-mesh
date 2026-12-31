@@ -23,7 +23,7 @@ const SOURCES = {
     grants: ['mesh', 'grants', 'list'], plugins: ['plugin', 'peers'], updates: ['update', '--status'],
     tasks: ['automations', 'list'], agents: ['agent', 'list'], alerts: ['alerts', 'log'], deployments: ['deploy', 'status'],
   },
-  placement: { tasks: ['automations', 'list'], agents: ['agent', 'list'] },
+  placement: { capabilities: ['mesh', 'capabilities'], tasks: ['automations', 'list'], agents: ['agent', 'list'] },
   boundary: { policy: ['mesh', 'policy', 'get'], grants: ['mesh', 'grants', 'list'] },
   join: { status: ['mesh', 'status'] },
 };
@@ -64,7 +64,7 @@ async function readSource(args) {
   let result;
   try {
     result = await execute(process.execPath, [cli, ...args, '--json'], {
-      cwd: process.cwd(), timeout: 20000, maxBuffer: 16 * 1024 * 1024, encoding: 'utf8',
+      cwd: process.cwd(), timeout: args[0] === 'mesh' && args[1] === 'capabilities' ? 55000 : 20000, maxBuffer: 16 * 1024 * 1024, encoding: 'utf8',
     });
   } catch (error) {
     throw new Error(error.killed ? 'Owner read timed out' : `Owner read failed (exit ${error.code ?? 'unknown'})`);

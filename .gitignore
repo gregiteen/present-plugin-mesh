@@ -33,3 +33,5 @@ GEMINI.md
 
 # Internal Project Manager records (public-repo firewall: keep local, never track in public repos)
 docs/projects/
+.cursorrules
+.cursor/
