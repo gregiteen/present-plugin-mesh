@@ -1,9 +1,11 @@
 import path from 'node:path';
 import readline from 'node:readline/promises';
 import os from 'node:os';
-import {execFile} from 'node:child_process';
+import {execFile,execFileSync} from 'node:child_process';
+import fs from 'node:fs';
 import {promisify} from 'node:util';
 import {discoverMediaRoots} from '../core/media-root-discover.mjs';
+import {prepareLocalMediaBatch,commitLocalMediaBatch} from '../core/media-enrollment-batch.mjs';
 const exec=promisify(execFile);
 // The host adapter is loaded only for the actual Present CLI invocation.
 import { enrollMediaRoot, validateInventory, publicMediaRoot, browseMediaRoot } from '../core/media-inventory.mjs';
@@ -30,7 +32,37 @@ async function terminalApproval(prompt) {
   const rl=readline.createInterface({input:process.stdin,output:process.stdout});
   try{return (await rl.question(prompt))==='ENROLL';}finally{rl.close();}
 }
+
+export function assertLocalBatchTerminal({stdin=process.stdin,stdout=process.stdout,env=process.env,platform=process.platform,uid=process.getuid?.(),consoleUid,hasNativeTerminalAncestor}={}){
+ if(!stdin.isTTY||!stdout.isTTY||env.SSH_CONNECTION||env.SSH_TTY||env.SSH_CLIENT||env.TMUX||env.STY)throw Error('Batch enrollment requires the local interactive owner terminal.');
+ if(platform!=='darwin'||!Number.isInteger(uid)||uid===0)throw Error('Local console owner cannot be verified on this platform.');
+ const actualConsoleUid=consoleUid??fs.statSync('/dev/console').uid;
+ const actualAncestor=hasNativeTerminalAncestor??nativeTerminalAncestor();
+ if(actualConsoleUid!==uid||!actualAncestor)throw Error('Batch enrollment requires the signed-in local Mac owner in Terminal.');
+}
+function nativeTerminalAncestor(){
+ let pid=process.ppid;
+ try{
+  for(let i=0;i<16&&pid>1;i++){
+   const row=execFileSync('/bin/ps',['-ww','-p',String(pid),'-o','ppid=','-o','comm='],{encoding:'utf8',timeout:1000}).trim();
+   const m=row.match(/^(\d+)\s+(.+)$/);if(!m)return false;
+   if(/\/(?:Terminal\.app\/Contents\/MacOS\/Terminal|iTerm\.app\/Contents\/MacOS\/iTerm2?)$/.test(m[2]))return true;
+   if(/(?:^|\/)sshd(?:$|:)/.test(m[2]))return false;
+   pid=Number(m[1]);
+  }
+ }catch{}
+ return false;
+}
+async function batchTerminalApproval(prompt,challenge){
+ assertLocalBatchTerminal();
+ const rl=readline.createInterface({input:process.stdin,output:process.stdout});
+ try{return (await rl.question(prompt))===challenge;}finally{rl.close();}
+}
 export async function mediaInventoryCli(operation,argv,deps={}) {
+  if(operation==='media-root-enroll-batch'){
+    argsOf(argv,{});
+    if(!deps.approveBatch)assertLocalBatchTerminal();
+  }
   let nodeId=deps.nodeId,store=deps.store;
   if(!nodeId){const {getMeshHostname}=await import('../core/mesh.mjs');nodeId=getMeshHostname()||os.hostname();}
   if(operation==='media-root-discover'){
@@ -57,6 +89,12 @@ export async function mediaInventoryCli(operation,argv,deps={}) {
     store=new PluginStateStore(path.join(runtimeConfig.globalBrainDir,'config','mesh-private-media-'+nodeId.replace(/[^A-Za-z0-9_.-]/g,'_')+'.json'),'mesh');
   }
   const read=()=>validateInventory(store.read(empty()),nodeId);
+  if(operation==='media-root-enroll-batch'){
+    const discovery=await mediaInventoryCli('media-root-discover',['--json'],{...deps,nodeId});
+    const options={store,nodeId,meshNodeId:discovery.meshNodeId,home:deps.home??os.homedir(),...(deps.batchOptions??{})};
+    const prepared=prepareLocalMediaBatch(discovery,options);
+    return commitLocalMediaBatch(prepared,{...options,approve:deps.approveBatch??batchTerminalApproval});
+  }
   if(operation==='media-roots'){
     argsOf(argv,{'--json':'boolean'});
     return {schema:'mesh.media-roots/v1',nodeId,roots:read().roots.map(root=>publicMediaRoot(root))};

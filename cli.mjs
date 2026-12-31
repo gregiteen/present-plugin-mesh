@@ -14,11 +14,15 @@ import { grantsCli } from './src/cli/grants.mjs';
 export async function run(argv = []) {
   const args = argv.slice(3);
   const sub = args[0] || 'status';
+  if (sub==='media-root-enroll-batch' && args.slice(1).some(a=>a==='--help'||a==='-h')) {
+    console.log('present mesh media-root-enroll-batch — local Mac owner Terminal only; one exact metadata folder batch confirmation.');
+    return;
+  }
   if (sub==='media-root-discover' && args.slice(1).some(a=>a==='--help'||a==='-h')) {
     console.log('present mesh media-root-discover [--json] — propose bounded exact local media folders, metadata only; no enrollment.');
     return;
   }
-  if (['media-roots','media-browse','media-root-discover','media-root-enroll','media-root-revoke'].includes(sub)) {
+  if (['media-roots','media-browse','media-root-discover','media-root-enroll-batch','media-root-enroll','media-root-revoke'].includes(sub)) {
     const { mediaInventoryCli } = await import('./src/cli/media-inventory.mjs');
     console.log(JSON.stringify(await mediaInventoryCli(sub,args.slice(1))));
     return;

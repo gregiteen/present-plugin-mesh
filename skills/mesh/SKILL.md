@@ -1,7 +1,7 @@
 ---
 name: mesh
 description: "Control-server mesh administration, Tailscale SSH, peer node discovery, and unified cross-node VFS."
-version: 0.4.4
+version: 0.4.5
 repo_scoped: false
 ---
 
@@ -66,6 +66,12 @@ Unregistered plan-only core prototype binds exact eligible root, mount identity,
 `present mesh media-root-discover --json` proposes exact recognized local media folders, including audio, images and video on eligible mounted local Storage volumes. The owner node verifies its own fresh Storage observation; protected backup/system/remote/transient/installer mounts, packages, symlinks, mail, credentials, repositories and shared data are excluded. Discovery is bounded to immediate directory names, no media bytes and no enrollment. A complete plan uses the existing exact-root Auth/SSSS review prototype; the candidate does not mount that approval path. No arbitrary directory argument or broad disk enrollment. Unclassified non-APFS macOS mounts require positive Storage classification; unknown nested folders require separately verified exact scope.
 
 The enrolled metadata cursor remains root-bound and detects directory revisions. Each page provides an opaque root revision and item version (stat identity, not a content hash). Owner catalog should upsert unchanged IDs, refresh changed versions, retain offline observations as unavailable, and remove stale entries only after a complete scan; revocation purges scope. The host-only selected-item lease prototype checks explicit separate playback consent, current grant, source identity and one short range. No actual byte route, copy, export, public URL or playback. Native protected fd confinement and per-range authorization/revocation are required before transport activation. Photos packages remain excluded; PhotoKit OS authorization and visible owner consent are necessary for library metadata and selected assets.
+
+## One local owner media batch
+
+`present mesh media-root-enroll-batch` is an interactive local Mac owner Terminal command. It rejects noninteractive, remote SSH, detached multiplexer and non-owner/unsupported console sessions before registry access. It generates the current exact discovery plan internally, omits only exactly unchanged authorized roots, displays each new folder, allowed kinds, mount device/inode and full plan digest/expiry, and requires the human to type the exact ENROLL digest challenge. No path, plan-file, yes, approval flag or unattended path. Native SSSS CAS writes all roots plus the one-use plan digest receipt in one state operation. Revocation/concurrent changes, duplicate overlap, stale plan or changed path/mount deny the batch; never retry a conflict without new discovery and human confirmation. Scope is metadata only; no playback, upload, import or byte transport. This is distinct from future Auth-signed remote multi-node approval.
+
+The native Apple Photos app may be observed through Image Generator's existing `photos status` (app availability, not read authorization). Its AppleEvents list is on-demand and capped after enumeration, not a qualified automatic Photos catalog. Do not trigger it unattended; use a native PhotoKit read authorization and change-observer connector for automatic authorized library metadata, never scrape the package.
 
 ## Scoped native Home
 
