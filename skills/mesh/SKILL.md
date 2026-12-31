@@ -57,6 +57,10 @@ Use `present mesh media-roots --json` to discover explicitly enrolled local root
 
 `present mesh media-browse --root-id <id> --limit 50 [--cursor <token>] --json` reports metadata only, for the enrolled local mount. Keep signed cursors server-side; do not expose them in public/browser output. Continue until exhausted; stale cursors require a fresh scan. Images, audio and video are classified by extension only. No media bytes, paths, transfers, thumbnails or playback routes are provided. An authorized peer may run the read-only CLI via Mesh exec using validated root IDs. Never automatically enroll an entire drive, shared root, system folder, backup, credential folder, email directory, library package or symlink. Report unavailable devices/root mounts honestly.
 
+## Media enrollment receipt prototype
+
+Unregistered plan-only core prototype binds exact eligible root, mount identity, node, allowed types and short-lived digest to a bounded owner approval batch. It has no enrollment method, signer, route or state writes. Future trusted Auth owner step-up and atomic one-use canonical SSSS receipt consumption are required before any mutation; existing device presence is not authorization. Continue using explicit local-terminal enrollment only.
+
 ## Scoped native Home
 
 The `network` Home explicitly opts into the authenticated scoped host. In that host only passive topology/status, node inventory, Auth credential presence, leader, presence and operator-presence receipts are rendered. Reads wait for verified ready scope; changed/unavailable scope clears prior observations and discards late results. It deliberately offers no control writes, credentials, cross-owner screen view, arbitrary VFS path reads or peer handoff links. Full local dashboard and CLI remain the owners of those capabilities. Private media inventory CLI returns owner metadata and is terminal-only; native generic browser reads are not an authorized interface.
