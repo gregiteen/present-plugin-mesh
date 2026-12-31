@@ -5,7 +5,7 @@ description: Observe recent activity evidence from reachable peers and check whe
 timestamp: "2026-11-08T09:10:00Z"
 plugin: mesh
 id: fleet-presence
-intents: [check fleet presence, find active mesh device, see idle evidence, last peer activity]
+intents: [check fleet presence, check host activity evidence, see idle evidence, last peer activity]
 surfaces: [page, right, bottom]
 operations: [presence]
 data: ["presence:/success", "presence:/timestamp", "presence:/peers/0/state"]
@@ -17,7 +17,7 @@ data: ["presence:/success", "presence:/timestamp", "presence:/peers/0/state"]
   .mesh-presence em { color:var(--color-muted); }
 </style>
 <section class="mesh-presence">
-  <h2>Read current device activity</h2>
+  <h2>Read observed host activity</h2>
   <p>Check whether the peer answered with a fresh activity observation. Use the observation time to distinguish fresh presence from an earlier record.</p>
-  <p><em>Unavailable presence remains unknown.</em></p>
+  <p><em>Unavailable presence remains unknown. Host activity does not identify the operator.</em></p>
 </section>

@@ -3,6 +3,9 @@ import meshCli from './src/cli/mesh.mjs';
 import serverCli from './src/cli/server.mjs';
 import { meshStatus } from './src/core/status.mjs';
 import { saveCredential } from './src/core/credentials.mjs';
+import os from 'node:os';
+import { buildOperatorPresence } from './src/core/operator-presence.mjs';
+import { getMeshHostname } from './src/core/mesh.mjs';
 import { getMeshPresence, dispatchMesh } from './src/core/presence.mjs';
 import { findHeadscaleKeyMeta } from './src/core/headscale-client.mjs';
 import runtimeConfig from './src/core/config.mjs';
@@ -42,6 +45,11 @@ export async function run(argv = []) {
   }
   if (sub === 'server') { await serverCli(args.slice(1)); return; }
   if (sub === 'grants') { await grantsCli(args.slice(1), runtimeConfig.brainDir); return; }
+  if (sub === 'operator-presence') {
+    if (args.slice(1).some(arg => arg !== '--json')) throw new Error('operator-presence accepts only --json; no caller identity arguments');
+    let observationHost = os.hostname(); try { observationHost = getMeshHostname() || observationHost; } catch {}
+    console.log(JSON.stringify(buildOperatorPresence({ observationHost }))); return;
+  }
   if (sub === 'presence') { console.log(JSON.stringify(await getMeshPresence())); return; }
   if (sub === 'dispatch') {
     const at = args.indexOf('--json-body');

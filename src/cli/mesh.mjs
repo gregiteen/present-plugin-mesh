@@ -74,6 +74,7 @@ function printHelp() {
     view <screen>          Read Machines, Control, Access, Files, Flows, Placement, Boundary or Join sources (--json)
     vfs <subcommand>       Unified Virtual File System across local roots and mesh peers (status|roots|list|stat|read|write|append|remove|copy|sync|docs|audit)
     doctor                 Probe reachability & compute capabilities across all nodes
+    operator-presence      Read request-scoped identity boundary (--json; CLI identity unknown)
     capabilities           Probe fresh local and configured online peer resources (--json)
     placement --constraints-json <JSON>  Recommend a node using fresh evidence; never dispatch
     nodes                  List mesh nodes and how to reach each one

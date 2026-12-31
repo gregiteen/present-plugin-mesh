@@ -6,7 +6,7 @@ const execute = promisify(execFile);
 
 // Fixed read operations only. No command or argument comes from the caller.
 const SOURCES = {
-  machines: { status: ['mesh', 'status'], presence: ['mesh', 'presence'] },
+  machines: { status: ['mesh', 'status'], presence: ['mesh', 'presence'], operatorPresence: ['mesh', 'operator-presence'] },
   control: {
     status: ['mesh', 'status'],
     grants: ['mesh', 'grants', 'list'],

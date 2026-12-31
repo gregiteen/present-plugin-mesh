@@ -2,7 +2,7 @@
   "$schema": "https://github.com/gregiteen/total-recall/blob/main/metadata.plugin.schema.json",
   "id": "mesh",
   "name": "Headscale",
-  "version": "0.4.1",
+  "version": "0.4.2",
   "description": "Control-server mesh administration, Tailscale SSH, peer node discovery, and unified cross-node VFS.",
   "license": "MIT",
   "reuse": {
@@ -322,6 +322,12 @@
         "effect": "read"
       },
       {
+        "name": "operator-presence",
+        "description": "Where is the operator? Read a request-scoped paired-client identity receipt; never dispatch or infer physical presence",
+        "effect": "read",
+        "output": "json"
+      },
+      {
         "name": "dispatch",
         "description": "Mesh dispatch operation",
         "effect": "send",
@@ -429,7 +435,8 @@
       "status": "src/core/status.mjs",
       "credentials": "src/core/credentials.mjs",
       "presence": "src/core/presence.mjs",
-      "vfs-cli": "src/cli/vfs.mjs"
+      "vfs-cli": "src/cli/vfs.mjs",
+      "operator-presence": "src/core/operator-presence.mjs"
     },
     "routers": [
       "src/server/routes/mesh.mjs",
@@ -544,6 +551,12 @@
         "operation": "placement",
         "runtime": "mesh",
         "observation": "placement.capabilities"
+      },
+      {
+        "id": "operator-presence",
+        "operation": "operator-presence",
+        "runtime": "operator-presence",
+        "observation": "machines.operatorPresence"
       }
     ],
     "integrations": [
@@ -623,6 +636,13 @@
         "purpose": "Selected project release state",
         "observation": "flows.deployments",
         "evidence": "configured slot; no fleet-wide inference"
+      },
+      {
+        "id": "operator-presence",
+        "owner": "mesh",
+        "purpose": "Explicit opt-in request-scoped client identity; no physical activity inference",
+        "observation": "machines.operatorPresence",
+        "evidence": "Auth paired device middleware, otherwise unknown"
       }
     ],
     "endpoints": [

@@ -222,3 +222,18 @@ test('writable host requires a target-naming confirmation before re-enrollment',
   assert.equal(calls.includes('enroll'), false);
   card.remove();
 });
+
+test('Home separates execution host and unknown operator/controller from online host observations', async () => {
+  const card = await cardWith(async (op,args) => {
+    const result = await normal(op,args);
+    if(op==='view') { const time=Date.now(); result.sources.operatorPresence=source({ schema:'mesh.operator-presence/v1', state:'unknown', observed_at:new Date(time).toISOString(), expires_at:new Date(time+60000).toISOString(), observation_host:{node_id:'cloud-fixture'} }); }
+    return result;
+  });
+  try {
+    const body=card.shadowRoot.textContent;
+    assert.match(body,/Where is the operator/);
+    assert.match(body,/Current operator device unknown/);
+    assert.match(body,/not the controlling device/);
+    assert.match(body,/physical location are unknown/);
+  } finally { card.remove(); }
+});

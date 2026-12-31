@@ -62,13 +62,33 @@ vi.mock('../../core/throttled-fetch.mjs', () => ({
 
 describe('mesh-presence router', () => {
   let app;
+  let authContext;
 
   beforeEach(() => {
     vi.clearAllMocks();
     vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => ({ node_id: 'remote-mini', mesh_ip: '100.64.0.2', timestamp: new Date().toISOString(), user_active: false }) })));
     app = express();
+    authContext = null;
+    app.use((req, _res, next) => { req.auth = authContext; next(); });
     app.use(express.json());
     app.use(meshPresenceRouter);
+  });
+
+  it('operator presence uses verified Auth context, explicit opt-in and no caller spoofing', async () => {
+    authContext = {type:'dashboard_session', profile_principal:'fixture-profile'};
+    let res = await request(app).get('/api/mesh/operator-presence?device_id=device-fake&session_host=mini').set('X-Present-Operator-Presence','opt-in').set('X-Device-ID','device-fake');
+    expect(res.body.state).toBe('unknown');
+    expect(res.body.client).toBeNull();
+    expect(res.body.session_host).toBeNull();
+    expect(res.headers['cache-control']).toBe('private, no-store');
+    authContext = {type:'pat', profile_principal:'fixture-profile', device_id:'device-verified'};
+    res = await request(app).get('/api/mesh/operator-presence?device_id=device-fake');
+    expect(res.body.client).toBeNull();
+    res = await request(app).get('/api/mesh/operator-presence?device_id=device-fake').set('X-Present-Operator-Presence','opt-in');
+    expect(res.body.client).toEqual({ device_id:'device-verified', evidence:'auth-paired-device' });
+    expect(res.body.routing_allowed).toBe(false);
+    expect(res.body.session_host).toBeNull();
+    expect(JSON.stringify(res.body)).not.toContain('fixture-profile');
   });
 
   it('GET /api/mesh/presence returns presence records and resolves active device', async () => {

@@ -410,11 +410,23 @@ export class MeshHome extends HTMLElement {
     const age = Date.now() - Date.parse(record.timestamp);
     if (!Number.isFinite(age) || age < -5000 || age > 60000) return 'Presence stale · refresh to check activity';
     if (!Number.isFinite(record.idle_seconds) || record.idle_seconds < 0 || typeof record.user_active !== 'boolean') return 'Activity unknown · no idle measurement';
-    return `${record.user_active === true ? 'Active here' : record.user_active === false ? 'Idle' : 'Activity unknown'}${typeof record.idle_seconds === 'number' ? ` · ${record.idle_seconds}s idle` : ''}`;
+    return `${record.user_active === true ? 'Host activity observed' : record.user_active === false ? 'Host idle' : 'Activity unknown'}${typeof record.idle_seconds === 'number' ? ` · ${record.idle_seconds}s idle` : ''}`;
   }
 
   machinesAndTopology(nodes) {
-    return this.el('div', {}, this.machines(nodes), this.placement(nodes));
+    const source = this.views.machines?.sources?.operatorPresence;
+    const receipt = source?.ok ? source.data : null;
+    const fresh = receipt?.schema === 'mesh.operator-presence/v1' && Date.parse(receipt.observed_at) <= Date.now() &&
+      Date.parse(receipt.expires_at) > Date.now() && Date.parse(receipt.expires_at) - Date.parse(receipt.observed_at) === 60000;
+    // CLI-backed views cannot identify the requesting web or remote controller.
+    const message = fresh && receipt.state === 'verified-requesting-device' ?
+      'Authenticated request from a paired device. Operator activity remains unknown.' :
+      'Current operator device unknown · this dashboard has no verified paired request.';
+    const host = fresh ? receipt.observation_host?.node_id : null;
+    const presence = this.section('Where is the operator?', this.text(message, 'muted'),
+      this.text(host ? `Receipt execution host: ${host} (not the controlling device)` : 'Receipt execution host unknown', 'muted'),
+      this.text('Remote session host and physical location are unknown unless independently verified. Online mesh machines are not proof of operator activity.', 'muted'));
+    return this.el('div', {}, presence, this.machines(nodes), this.placement(nodes));
   }
 
   machines(nodes) {

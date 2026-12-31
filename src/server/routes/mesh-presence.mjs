@@ -1,9 +1,18 @@
+import os from 'node:os';
 import { Router } from 'express';
 import { requireAuth, requireScope } from '../auth.mjs';
 import { requireMeshSyncAuth } from '../../core/mesh-auth.mjs';
 import { getLocalPresence, resolveActiveDevice } from '../../core/mesh-activity.mjs';
 import { getMeshPresence, dispatchMesh } from '../../core/presence.mjs';
+import { buildOperatorPresence } from '../../core/operator-presence.mjs';
+import { getMeshHostname } from '../../core/mesh.mjs';
 const router = Router();
+router.get('/api/mesh/operator-presence', requireAuth, requireScope('config:read'), (req, res) => {
+  res.set('Cache-Control', 'private, no-store');
+  let observationHost = os.hostname(); try { observationHost = getMeshHostname() || observationHost; } catch {}
+  // Explicit per-request opt-in. Identity comes only from Auth middleware, not headers/query/body.
+  res.json(buildOperatorPresence({ auth: req.auth, optIn: req.get('X-Present-Operator-Presence') === 'opt-in', observationHost }));
+});
 router.get('/api/mesh/presence', requireAuth, requireScope('config:read'), async (req, res) => {
   try { res.json(await getMeshPresence({ includePeers: req.query.peers !== 'false' })); }
   catch { res.status(503).json({ success: false, error: 'Mesh presence is unavailable' }); }

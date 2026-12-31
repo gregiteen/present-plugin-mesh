@@ -40,7 +40,8 @@ present mesh preauthkey [--reusable] [--ephemeral]  # Issue a secret enrollment 
 present mesh policy <get|set --file <path>|init-ssh [--allow-root] [--dry-run]>  # Inspect or update mesh ACL/SSH policy
 present mesh token <status|set --stdin [--url <https-url>]>  # Manage mesh authentication token in Auth
 present mesh token-status [--json]  # Check mesh token presence without printing secrets
-present mesh presence [--json]  # Inspect peer node presence state
+present mesh presence [--json]  # Inspect host activity only, not operator identity
+present mesh operator-presence --json  # Request-scoped paired-client receipt; CLI identity unknown, no routing
 present mesh dispatch --json-body <JSON>  # Dispatch an authorized payload to an active mesh device
 present mesh server <init|update|console|status>  # Provision, update, and inspect your Headscale control server
 present mesh grants <list|add|remove>  # Manage which enrolled machines may read which secret keys
