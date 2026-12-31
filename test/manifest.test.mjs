@@ -46,9 +46,14 @@ test('ssh is an interactive terminal session; scripted operations stay bounded',
   assert.equal(operations.get('media-roots').effect,'read');
 });
 
-test('package and manifest versions match', () => {
+test('package, manifest, lockfile root metadata and skill versions match', () => {
   const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
+  const lock = JSON.parse(fs.readFileSync(path.join(root, 'package-lock.json'), 'utf8'));
+  const skill = fs.readFileSync(path.join(root, 'skills/mesh/SKILL.md'), 'utf8');
   assert.equal(manifest.version, pkg.version);
+  assert.equal(lock.version, pkg.version);
+  assert.equal(lock.packages[''].version, pkg.version);
+  assert.equal(skill.match(/^version:\s*(\S+)\s*$/m)?.[1], pkg.version);
 });
 
 test('leader status and pin have distinct effects, and enrollment output is terminal text', () => {
