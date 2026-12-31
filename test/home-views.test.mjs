@@ -286,6 +286,7 @@ test('only the exact topology Home opts in and owner-private media metadata stay
   assert.equal(manifest.ui.elements.find(e=>e.id==='network').props.host.required,true);
   assert.deepEqual(manifest.native_home_reads,['status','nodes','token-status','leader','presence','operator-presence']);
   assert.notEqual(manifest.ui.elements.find(e=>e.id==='panel').props?.host?.required,true);
+  for(const op of manifest.native_home_reads)assert.deepEqual(manifest.cli.subcommands.find(c=>c.name===op).args,[]);
   for(const op of ['media-roots','media-browse']){
     const command=manifest.cli.subcommands.find(c=>c.name===op);
     assert.equal(command.terminal_only,true);

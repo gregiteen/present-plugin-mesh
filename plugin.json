@@ -168,7 +168,8 @@
       {
         "name": "status",
         "description": "Inspect live mesh state",
-        "effect": "read"
+        "effect": "read",
+        "args": []
       },
       {
         "name": "view",
@@ -209,7 +210,8 @@
       {
         "name": "nodes",
         "description": "Mesh nodes operation",
-        "effect": "read"
+        "effect": "read",
+        "args": []
       },
       {
         "name": "doctor",
@@ -302,7 +304,8 @@
       {
         "name": "leader",
         "description": "Read the elected leader and its server port",
-        "effect": "read"
+        "effect": "read",
+        "args": []
       },
       {
         "name": "leader-pin",
@@ -351,6 +354,7 @@
         "name": "token-status",
         "description": "Check whether Auth has a saved mesh credential",
         "effect": "read",
+        "args": [],
         "output": "json"
       },
       {
@@ -361,12 +365,14 @@
       {
         "name": "presence",
         "description": "Mesh presence operation",
-        "effect": "read"
+        "effect": "read",
+        "args": []
       },
       {
         "name": "operator-presence",
         "description": "Where is the operator? Read a request-scoped paired-client identity receipt; never dispatch or infer physical presence",
         "effect": "read",
+        "args": [],
         "output": "json"
       },
       {
