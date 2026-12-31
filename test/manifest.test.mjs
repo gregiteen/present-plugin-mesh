@@ -40,10 +40,18 @@ test('ssh is an interactive terminal session; scripted operations stay bounded',
   const operations = new Map(manifest.cli.subcommands.map(row => [row.name, row]));
   assert.equal(operations.get('ssh').interactive, true);
   assert.equal(operations.get('ssh').timeout_ms, undefined);
-  const interactive = new Set(['ssh','media-root-enroll','media-root-revoke']);
+  const interactive = new Set(['ssh','media-root-enroll','media-root-revoke','media-root-enroll-batch']);
   for (const [name,row] of operations) assert.equal(row.interactive===true,interactive.has(name),name);
   assert.equal(operations.get('media-browse').effect,'read');
   assert.equal(operations.get('media-roots').effect,'read');
+  assert.equal(operations.get('media-root-discover').effect,'read');
+  const batch=operations.get('media-root-enroll-batch');
+  assert.equal(batch.effect,'write');
+  assert.equal(batch.terminal_only,true);
+  assert.equal(batch.sensitive_output,true);
+  assert.equal(batch.timeout_ms,undefined);
+  assert.deepEqual(batch.args,[]);
+  assert.ok(!manifest.native_home_reads.includes(batch.name));
 });
 
 test('package, manifest, lockfile root metadata and skill versions match', () => {
