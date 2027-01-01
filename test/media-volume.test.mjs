@@ -12,7 +12,7 @@ function fixture(t,{many=0}={}){
  const home=path.join(dir,'home');fs.mkdirSync(home);
  const put=(relative,data='fixture')=>{const p=path.join(home,relative);fs.mkdirSync(path.dirname(p),{recursive:true});fs.writeFileSync(p,data);return p;};
  put('Arbitrary/Deep/Family/movie.mp4');put('Arbitrary/Deep/photo.jpg');put('another place/sound.flac');put('another place/note.txt');put('another place/payload.exe');
- for(const n of ['.git','node_modules','build','Library','Mail','Credentials','auth','Shared','Private','Backups','My.photoslibrary','My.app','package-caches','System','Applications'])put(n+'/denied.jpg');
+ for(const n of ['.git','node_modules','build','Library','Mail','Credentials','auth','Shared','Private','Backups','My.photoslibrary','My.app','package-caches','System','Applications','build-box-offload','Ai Models','ML_models','offload'])put(n+'/denied.jpg');
  put('Arbitrary/Deep/odd.txt');put('Arbitrary/Deep/hard-source.jpg');fs.linkSync(path.join(home,'Arbitrary/Deep/hard-source.jpg'),path.join(home,'Arbitrary/Deep/hard-copy.jpg'));
  fs.symlinkSync(path.join(home,'Credentials'),path.join(home,'Arbitrary','loop'));
  fs.symlinkSync(path.join(home,'Arbitrary'),path.join(home,'Arbitrary','self'));
@@ -40,7 +40,7 @@ test('nested arbitrary media only; protected paths, symlink loops, hardlinks and
  assert.equal(out.complete,true);assert.deepEqual(all.map(i=>i.title).sort(),['movie.mp4','photo.jpg','sound.flac']);
  assert.ok(all.every(x=>/^[a-f0-9]{64}$/.test(x.id)&&/^[a-f0-9]{64}$/.test(x.version)));
  assert.ok(!JSON.stringify(all).includes(f.home)&&!JSON.stringify(all).includes('relative'));
- assert.ok(!f.observations.some(([,p])=>/\/(?:\.git|node_modules|build|Library|Mail|Credentials|auth|Shared|Private|Backups|My\.photoslibrary|My\.app|package-caches|System|Applications)(?:\/|$)/.test(p)));
+ assert.ok(!f.observations.some(([,p])=>/\/(?:\.git|node_modules|build|Library|Mail|Credentials|auth|Shared|Private|Backups|My\.photoslibrary|My\.app|package-caches|System|Applications|build-box-offload|Ai Models|ML_models|offload)(?:\/|$)/.test(p)));
  assert.ok(!f.observations.some(([,p])=>/note\.txt|payload\.exe|odd\.txt|link\.jpg|\/loop$|\/self$/.test(p)));
 });
 test('thousands of nested regular media: deterministic resumable opaque pages, bounded budget, no duplicates, file version',async t=>{

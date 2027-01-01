@@ -23,7 +23,11 @@ export const mediaFormatForName = name => formats.get(path.extname(name).toLower
 const kinds = new Set(['audio','video','image']);
 const idPattern = /^[a-f0-9]{32}$/;
 const blocked = /(?:^|[ _-])(?:backup(?:s)?|credentials?|secrets?|keychains?|mail|messages|passwords?|timemachine|time machine)(?:$|[ _.-])/i;
-const protectedMediaName = /^(?:github|git|repos?|repositories|node_modules|vendor|library|application support|applications|system|shared|users|private|tmp|temp|cache|caches|config|settings|cloud[- _]?(?:srv|www)|ai models|macmini-offload)$/i;
+const protectedMediaName = /^(?:github|git|repos?|repositories|node_modules|vendor|library|application support|applications|system|shared|users|private|tmp|temp|cache|caches|config|settings|cloud[- _]?(?:srv|www))$/i;
+// Infrastructure classes are independent of the operator's machine or volume labels.
+// Preserve the exclusion for model repositories and host-prefixed offload trees.
+const protectedInfrastructureName = /^(?:(?:ai|ml)[ _-]+models?|(?:[a-z0-9]+[ _-]+)*offloads?)$/i;
+export const isProtectedInfrastructureName = name => typeof name==='string'&&protectedInfrastructureName.test(name);
 const mediaRootKinds = new Map(Object.entries({
  music:['audio'],audio:['audio'],songs:['audio'],albums:['audio'],recordings:['audio','video'], 'live recordings':['audio','video'],podcasts:['audio'],audiobooks:['audio'],
  movies:['video'],videos:['video'],video:['video'],films:['video'],footage:['video'],
@@ -31,7 +35,7 @@ const mediaRootKinds = new Map(Object.entries({
  media:['audio','video','image'],'media library':['audio','video','image'],'music library':['audio'],'video library':['video'],'photo library':['image','video']
 }));
 export const recognizedMediaDirectory = name => mediaRootKinds.get(String(name).trim().toLowerCase())?.slice()??null;
-export const safeMediaEntryName = name => safeName(name)&&!protectedMediaName.test(name);
+export const safeMediaEntryName = name => safeName(name)&&!protectedMediaName.test(name)&&!isProtectedInfrastructureName(name);
 export const mediaDirectoryNames = () => [...mediaRootKinds.keys()];
 const packages = /\.(?:app|bundle|framework|plugin|photoslibrary|photolibrary|musiclibrary|tvlibrary|logicx|band|sparsebundle|backupdb|keychain(?:-db)?|mbox|pkg)$/i;
 export function safeName(name) {

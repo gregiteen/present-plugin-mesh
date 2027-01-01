@@ -8,7 +8,7 @@ import os from 'node:os';
 import path from 'node:path';
 import {performance} from 'node:perf_hooks';
 import {createHash,createHmac,createCipheriv,createDecipheriv,randomBytes} from 'node:crypto';
-import {safeName,mediaFormatForName} from './media-inventory.mjs';
+import {safeName,mediaFormatForName,isProtectedInfrastructureName} from './media-inventory.mjs';
 import {localMountEligible} from './media-root-discover.mjs';
 export const VOLUME_POLICY='mesh.media-volume-metadata/v1';
 const SCHEMA='mesh.media-volume-roots/v1',PLAN='mesh.media-volume-plan/v1';
@@ -29,7 +29,7 @@ const hmac=(key,x)=>createHmac('sha256',Buffer.from(key,'hex')).update(stable(x)
 const same=(a,b)=>stable(a)===stable(b);
 const freeze=x=>{if(x&&typeof x==='object'){for(const v of Object.values(x))freeze(v);Object.freeze(x);}return x;};
 const stamp=s=>[s.dev,s.ino,s.mtimeMs,s.ctimeMs].join(':');
-export const safeVolumeEntryName=n=>safeName(n)&&!protectedDir.test(n)&&!protectedParts.test(n)&&!packages.test(n);
+export const safeVolumeEntryName=n=>safeName(n)&&!isProtectedInfrastructureName(n)&&!protectedDir.test(n)&&!protectedParts.test(n)&&!packages.test(n);
 function rootPathSafe(target){
  return typeof target==='string'&&path.isAbsolute(target)&&target===path.normalize(target)&&target!=='/'&&target.length<=2048&&target.split(path.sep).filter(Boolean).every(safeName);
 }

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
-import { enrollMediaRoot,browseMediaRoot,publicMediaRoot,validateInventory,safeName } from '../src/core/media-inventory.mjs';
+import { enrollMediaRoot,browseMediaRoot,publicMediaRoot,validateInventory,safeName,safeMediaEntryName } from '../src/core/media-inventory.mjs';
 function fixture(t) {
   const home=fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(),'mesh-media-')));
   const dir=path.join(home,'Music');fs.mkdirSync(dir);
@@ -13,7 +13,7 @@ function fixture(t) {
 function put(dir,name) {const file=path.join(dir,name);fs.mkdirSync(path.dirname(file),{recursive:true});fs.writeFileSync(file,'not-a-media-file');}
 test('deterministic pages include audio video images; no file byte read, hidden paths or raw path metadata',t=>{
   const {dir,enroll}=fixture(t);
-  for(const file of ['a.mp3','b.png','inside/c.mov','inside/d.jpg','inside/e.txt','z.flac','.hidden.jpg','Passwords/no.png','Photos Library.photoslibrary/no.jpg','Mail/a.mp3','backup/no.png','x.svg'])put(dir,file);
+  for(const file of ['a.mp3','b.png','inside/c.mov','inside/d.jpg','inside/e.txt','z.flac','.hidden.jpg','Passwords/no.png','Photos Library.photoslibrary/no.jpg','Mail/a.mp3','backup/no.png','Build-Box-Offload/no.png','AI-Models/no.png','ML_models/no.jpg','offloads/no.jpg','x.svg'])put(dir,file);
   fs.symlinkSync(path.join(dir,'inside'),path.join(dir,'link'));
   fs.symlinkSync(path.join(dir,'a.mp3'),path.join(dir,'fake.mp3'));
   const root=enroll(),io=new Proxy(fs,{get(target,key){if(['readFileSync','openSync','readSync','createReadStream'].includes(key))return ()=>{throw new Error('byte reading forbidden')};return target[key]}});
@@ -36,6 +36,19 @@ test('scope excludes unsafe roots, symlinks, backups, and library packages',t=>{
   for(const target of [home,'/',path.join(home,'Library'),dir+'/..',dir+'/Backup Archives',dir+'/Photos Library.photoslibrary',dir+'/Credentials'])assert.throws(()=>enrollMediaRoot({...opts,target}));
   const link=path.join(dir,'link');fs.symlinkSync(home,link);assert.throws(()=>enrollMediaRoot({...opts,target:link}));
   for(const name of ['..','.secret','Time Machine','My Backups','Google Chrome Passwords','Mail','Photos Library.photoslibrary','Logic Project.logicx','file\\path','a/b'])assert.equal(safeName(name),false,name);
+});
+test('infrastructure basename classes reject direct enrollment and preserve ordinary media folders',t=>{
+  const {home,dir}=fixture(t);
+  const opts={label:'Media',allowedKinds:['image'],nodeId:'test-node',home};
+  for(const name of ['build-box-offload','workstation_offload','OFFLOADS','AI-Models','Ai Models','ml_model']){
+    const target=path.join(dir,name);fs.mkdirSync(target);
+    assert.equal(safeMediaEntryName(name),false,name);
+    assert.throws(()=>enrollMediaRoot({...opts,target}),/unsafe-root|excluded-path/);
+  }
+  const target=path.join(dir,'Family Films');fs.mkdirSync(target);
+  assert.equal(safeMediaEntryName('Family Films'),true);
+  assert.equal(safeMediaEntryName('Offload Memories.mp3'),true);
+  assert.equal(enrollMediaRoot({...opts,target}).target,target);
 });
 test('cursor rejects tampering, another root, stale directory and invalid limits',t=>{
   const {dir,enroll}=fixture(t);put(dir,'a.png');put(dir,'b.png');
