@@ -5,7 +5,14 @@
   "version": "0.4.6",
   "description": "Control-server mesh administration, Tailscale SSH, peer node discovery, and unified cross-node VFS.",
   "license": "MIT",
-  "native_home_reads": ["status","nodes","token-status","leader","presence","operator-presence"],
+  "native_home_reads": [
+    "status",
+    "nodes",
+    "token-status",
+    "leader",
+    "presence",
+    "operator-presence"
+  ],
   "reuse": {
     "commands": [
       "present auth secret",
@@ -91,36 +98,163 @@
       {
         "name": "media-volume-discover",
         "description": "Propose exact eligible owner home/data-volume scopes for recursive media-only metadata; no directory scan or enrollment",
-        "effect": "read", "terminal_only": true, "sensitive_output": true, "output": "json", "timeout_ms": 120000,
-        "args": [{"name":"json","label":"JSON output","type":"boolean","flag":"--json"}]
+        "effect": "read",
+        "terminal_only": true,
+        "sensitive_output": true,
+        "output": "json",
+        "timeout_ms": 120000,
+        "args": [
+          {
+            "name": "json",
+            "label": "JSON output",
+            "type": "boolean",
+            "flag": "--json"
+          }
+        ],
+        "when_to_use": "Propose exact eligible owner home/data-volume scopes for recursive media-only metadata; no directory scan or enrollment.",
+        "returns": {
+          "ok": "boolean",
+          "result": "json payload for mesh media-volume-discover",
+          "meta": "owner, effect, duration_ms, warnings, and next_commands"
+        },
+        "mutates_ssss": false,
+        "examples": [
+          "present mesh media-volume-discover --json"
+        ],
+        "next_commands": [
+          "present mesh status --json"
+        ]
       },
       {
         "name": "media-volume-enroll-batch",
         "description": "Local Mac owner terminal only: approve exact recursive volume media-only metadata scopes in one atomic batch",
-        "effect": "write", "interactive": true, "terminal_only": true, "sensitive_output": true, "args": []
+        "effect": "write",
+        "interactive": true,
+        "terminal_only": true,
+        "sensitive_output": true,
+        "args": [],
+        "when_to_use": "Local Mac owner terminal only: approve exact recursive volume media-only metadata scopes in one atomic batch.",
+        "returns": {
+          "ok": "boolean",
+          "result": "json payload for mesh media-volume-enroll-batch",
+          "meta": "owner, effect, duration_ms, warnings, and next_commands"
+        },
+        "mutates_ssss": true,
+        "examples": [
+          "present mesh media-volume-enroll-batch --json"
+        ],
+        "next_commands": [
+          "present mesh status --json"
+        ]
       },
       {
         "name": "media-volume-roots",
         "description": "List separately approved volume media-only scopes and current availability; no paths or bytes",
-        "effect": "read", "terminal_only": true, "sensitive_output": true, "output": "json", "timeout_ms": 120000,
-        "args": [{"name":"json","label":"JSON output","type":"boolean","flag":"--json"}]
+        "effect": "read",
+        "terminal_only": true,
+        "sensitive_output": true,
+        "output": "json",
+        "timeout_ms": 120000,
+        "args": [
+          {
+            "name": "json",
+            "label": "JSON output",
+            "type": "boolean",
+            "flag": "--json"
+          }
+        ],
+        "when_to_use": "List separately approved volume media-only scopes and current availability; no paths or bytes.",
+        "returns": {
+          "ok": "boolean",
+          "result": "json payload for mesh media-volume-roots",
+          "meta": "owner, effect, duration_ms, warnings, and next_commands"
+        },
+        "mutates_ssss": false,
+        "examples": [
+          "present mesh media-volume-roots --json"
+        ],
+        "next_commands": [
+          "present mesh status --json"
+        ]
       },
       {
         "name": "media-volume-browse",
         "description": "One bounded recursive metadata-only page for an explicitly approved volume scope; no arbitrary path or bytes",
-        "effect": "read", "terminal_only": true, "sensitive_output": true, "output": "json", "timeout_ms": 120000,
+        "effect": "read",
+        "terminal_only": true,
+        "sensitive_output": true,
+        "output": "json",
+        "timeout_ms": 120000,
         "args": [
-          {"name":"scopeId","label":"Enrolled volume scope ID","type":"string","flag":"--scope-id","required":true},
-          {"name":"cursor","label":"Opaque cursor","type":"string","flag":"--cursor"},
-          {"name":"limit","label":"Page limit","type":"number","flag":"--limit"},
-          {"name":"json","label":"JSON output","type":"boolean","flag":"--json"}
+          {
+            "name": "scopeId",
+            "label": "Enrolled volume scope ID",
+            "type": "string",
+            "flag": "--scope-id",
+            "required": true
+          },
+          {
+            "name": "cursor",
+            "label": "Opaque cursor",
+            "type": "string",
+            "flag": "--cursor"
+          },
+          {
+            "name": "limit",
+            "label": "Page limit",
+            "type": "number",
+            "flag": "--limit"
+          },
+          {
+            "name": "json",
+            "label": "JSON output",
+            "type": "boolean",
+            "flag": "--json"
+          }
+        ],
+        "when_to_use": "One bounded recursive metadata-only page for an explicitly approved volume scope; no arbitrary path or bytes.",
+        "returns": {
+          "ok": "boolean",
+          "result": "json payload for mesh media-volume-browse",
+          "meta": "owner, effect, duration_ms, warnings, and next_commands"
+        },
+        "mutates_ssss": false,
+        "examples": [
+          "present mesh media-volume-browse --scope-id <scopeId> --json"
+        ],
+        "next_commands": [
+          "present mesh status --json"
         ]
       },
       {
         "name": "media-volume-revoke",
         "description": "Local Mac owner terminal only: revoke explicit volume media metadata scope",
-        "effect": "write", "interactive": true, "terminal_only": true, "sensitive_output": true,
-        "args": [{"name":"scopeId","label":"Enrolled volume scope ID","type":"string","flag":"--scope-id","required":true}]
+        "effect": "write",
+        "interactive": true,
+        "terminal_only": true,
+        "sensitive_output": true,
+        "args": [
+          {
+            "name": "scopeId",
+            "label": "Enrolled volume scope ID",
+            "type": "string",
+            "flag": "--scope-id",
+            "required": true
+          }
+        ],
+        "when_to_use": "Local Mac owner terminal only: revoke explicit volume media metadata scope.",
+        "returns": {
+          "ok": "boolean",
+          "result": "json payload for mesh media-volume-revoke",
+          "meta": "owner, effect, duration_ms, warnings, and next_commands"
+        },
+        "mutates_ssss": true,
+        "examples": [
+          "present mesh media-volume-revoke --scope-id <scopeId> --json"
+        ],
+        "next_commands": [
+          "present mesh status --json"
+        ]
       },
       {
         "name": "media-roots",
@@ -128,7 +262,20 @@
         "effect": "read",
         "terminal_only": true,
         "sensitive_output": true,
-        "output": "json"
+        "output": "json",
+        "when_to_use": "Report private operator-enrolled local media roots and current mount availability; no paths or media bytes.",
+        "returns": {
+          "ok": "boolean",
+          "result": "json payload for mesh media-roots",
+          "meta": "owner, effect, duration_ms, warnings, and next_commands"
+        },
+        "mutates_ssss": false,
+        "examples": [
+          "present mesh media-roots --json"
+        ],
+        "next_commands": [
+          "present mesh status --json"
+        ]
       },
       {
         "name": "media-browse",
@@ -139,10 +286,44 @@
         "output": "json",
         "timeout_ms": 60000,
         "args": [
-          {"name":"rootId","label":"Enrolled root ID","type":"string","flag":"--root-id","required":true},
-          {"name":"cursor","label":"Opaque cursor","type":"string","flag":"--cursor"},
-          {"name":"limit","label":"Page limit","type":"number","flag":"--limit"},
-          {"name":"json","label":"JSON output","type":"boolean","flag":"--json"}
+          {
+            "name": "rootId",
+            "label": "Enrolled root ID",
+            "type": "string",
+            "flag": "--root-id",
+            "required": true
+          },
+          {
+            "name": "cursor",
+            "label": "Opaque cursor",
+            "type": "string",
+            "flag": "--cursor"
+          },
+          {
+            "name": "limit",
+            "label": "Page limit",
+            "type": "number",
+            "flag": "--limit"
+          },
+          {
+            "name": "json",
+            "label": "JSON output",
+            "type": "boolean",
+            "flag": "--json"
+          }
+        ],
+        "when_to_use": "Read one bounded metadata page from an enrolled local media root; no playback or file bytes.",
+        "returns": {
+          "ok": "boolean",
+          "result": "json payload for mesh media-browse",
+          "meta": "owner, effect, duration_ms, warnings, and next_commands"
+        },
+        "mutates_ssss": false,
+        "examples": [
+          "present mesh media-browse --root-id <rootId> --json"
+        ],
+        "next_commands": [
+          "present mesh status --json"
         ]
       },
       {
@@ -153,7 +334,27 @@
         "sensitive_output": true,
         "output": "json",
         "timeout_ms": 120000,
-        "args": [{"name":"json","label":"JSON output","type":"boolean","flag":"--json"}]
+        "args": [
+          {
+            "name": "json",
+            "label": "JSON output",
+            "type": "boolean",
+            "flag": "--json"
+          }
+        ],
+        "when_to_use": "Propose exact local media-only folders from verified Storage mount metadata; bounded directory names only, never enroll.",
+        "returns": {
+          "ok": "boolean",
+          "result": "json payload for mesh media-root-discover",
+          "meta": "owner, effect, duration_ms, warnings, and next_commands"
+        },
+        "mutates_ssss": false,
+        "examples": [
+          "present mesh media-root-discover --json"
+        ],
+        "next_commands": [
+          "present mesh status --json"
+        ]
       },
       {
         "name": "media-root-enroll-batch",
@@ -162,7 +363,20 @@
         "interactive": true,
         "terminal_only": true,
         "sensitive_output": true,
-        "args": []
+        "args": [],
+        "when_to_use": "Local Mac owner terminal only: approve one exact fresh media metadata root batch and commit atomically.",
+        "returns": {
+          "ok": "boolean",
+          "result": "json payload for mesh media-root-enroll-batch",
+          "meta": "owner, effect, duration_ms, warnings, and next_commands"
+        },
+        "mutates_ssss": true,
+        "examples": [
+          "present mesh media-root-enroll-batch --json"
+        ],
+        "next_commands": [
+          "present mesh status --json"
+        ]
       },
       {
         "name": "media-root-enroll",
@@ -171,9 +385,40 @@
         "interactive": true,
         "terminal_only": true,
         "args": [
-          {"name":"path","label":"Exact local media directory","type":"string","flag":"--path","required":true},
-          {"name":"label","label":"Private display name","type":"string","flag":"--label","required":true},
-          {"name":"kinds","label":"Comma-separated audio,video,image","type":"string","flag":"--kinds","required":true}
+          {
+            "name": "path",
+            "label": "Exact local media directory",
+            "type": "string",
+            "flag": "--path",
+            "required": true
+          },
+          {
+            "name": "label",
+            "label": "Private display name",
+            "type": "string",
+            "flag": "--label",
+            "required": true
+          },
+          {
+            "name": "kinds",
+            "label": "Comma-separated audio,video,image",
+            "type": "string",
+            "flag": "--kinds",
+            "required": true
+          }
+        ],
+        "when_to_use": "Local operator terminal only: explicitly authorize an exact media directory for metadata inventory.",
+        "returns": {
+          "ok": "boolean",
+          "result": "json payload for mesh media-root-enroll",
+          "meta": "owner, effect, duration_ms, warnings, and next_commands"
+        },
+        "mutates_ssss": true,
+        "examples": [
+          "present mesh media-root-enroll --path <path> --label <label> --kinds <kinds> --json"
+        ],
+        "next_commands": [
+          "present mesh status --json"
         ]
       },
       {
@@ -182,7 +427,28 @@
         "effect": "write",
         "interactive": true,
         "terminal_only": true,
-        "args": [{"name":"rootId","label":"Enrolled root ID","type":"string","flag":"--root-id","required":true}]
+        "args": [
+          {
+            "name": "rootId",
+            "label": "Enrolled root ID",
+            "type": "string",
+            "flag": "--root-id",
+            "required": true
+          }
+        ],
+        "when_to_use": "Local operator terminal only: remove an enrolled media metadata root.",
+        "returns": {
+          "ok": "boolean",
+          "result": "json payload for mesh media-root-revoke",
+          "meta": "owner, effect, duration_ms, warnings, and next_commands"
+        },
+        "mutates_ssss": true,
+        "examples": [
+          "present mesh media-root-revoke --root-id <rootId> --json"
+        ],
+        "next_commands": [
+          "present mesh status --json"
+        ]
       },
       {
         "name": "file",
@@ -219,13 +485,40 @@
             "positional": true,
             "required": true
           }
+        ],
+        "when_to_use": "Transfer a file through authenticated mesh access and verify its destination hash.",
+        "returns": {
+          "ok": "boolean",
+          "result": "json payload for mesh file",
+          "meta": "owner, effect, duration_ms, warnings, and next_commands"
+        },
+        "mutates_ssss": true,
+        "examples": [
+          "present mesh file <operation> <node> <source> <destination> --json"
+        ],
+        "next_commands": [
+          "present mesh status --json"
         ]
       },
       {
         "name": "status",
         "description": "Inspect live mesh state",
         "effect": "read",
-        "args": []
+        "args": [],
+        "when_to_use": "Inspect live mesh state.",
+        "returns": {
+          "ok": "boolean",
+          "status": "mesh readiness and capability state",
+          "meta": "owner, effect, duration_ms, warnings, and next_commands"
+        },
+        "mutates_ssss": false,
+        "examples": [
+          "present mesh status --json"
+        ],
+        "next_commands": [
+          "present mesh media-volume-discover --json",
+          "present mesh media-volume-roots --json"
+        ]
       },
       {
         "name": "view",
@@ -255,19 +548,58 @@
             "type": "boolean",
             "flag": "--json"
           }
+        ],
+        "when_to_use": "Read independent owner observations for mesh screens.",
+        "returns": {
+          "ok": "boolean",
+          "result": "json payload for mesh view",
+          "meta": "owner, effect, duration_ms, warnings, and next_commands"
+        },
+        "mutates_ssss": false,
+        "examples": [
+          "present mesh view --json"
+        ],
+        "next_commands": [
+          "present mesh status --json"
         ]
       },
       {
         "name": "vfs",
         "description": "Unified Virtual File System across local workspace roots and enrolled mesh nodes (status, roots, list, stat, read, write, append, remove, copy, sync, docs, audit)",
         "effect": "write",
-        "timeout_ms": 120000
+        "timeout_ms": 120000,
+        "when_to_use": "Unified Virtual File System across local workspace roots and enrolled mesh nodes (status, roots, list, stat, read, write, append, remove, copy, sync, docs, audit).",
+        "returns": {
+          "ok": "boolean",
+          "result": "json payload for mesh vfs",
+          "meta": "owner, effect, duration_ms, warnings, and next_commands"
+        },
+        "mutates_ssss": true,
+        "examples": [
+          "present mesh vfs --json"
+        ],
+        "next_commands": [
+          "present mesh status --json"
+        ]
       },
       {
         "name": "nodes",
         "description": "Mesh nodes operation",
         "effect": "read",
-        "args": []
+        "args": [],
+        "when_to_use": "Mesh nodes operation.",
+        "returns": {
+          "ok": "boolean",
+          "result": "json payload for mesh nodes",
+          "meta": "owner, effect, duration_ms, warnings, and next_commands"
+        },
+        "mutates_ssss": false,
+        "examples": [
+          "present mesh nodes --json"
+        ],
+        "next_commands": [
+          "present mesh status --json"
+        ]
       },
       {
         "name": "doctor",
@@ -287,6 +619,19 @@
             "type": "boolean",
             "flag": "--json"
           }
+        ],
+        "when_to_use": "Mesh doctor operation.",
+        "returns": {
+          "ok": "boolean",
+          "result": "json payload for mesh doctor",
+          "meta": "owner, effect, duration_ms, warnings, and next_commands"
+        },
+        "mutates_ssss": false,
+        "examples": [
+          "present mesh doctor --json"
+        ],
+        "next_commands": [
+          "present mesh status --json"
         ]
       },
       {
@@ -302,6 +647,19 @@
             "type": "boolean",
             "flag": "--json"
           }
+        ],
+        "when_to_use": "Read fresh bounded node resource and runtime capability evidence; no dispatch.",
+        "returns": {
+          "ok": "boolean",
+          "result": "json payload for mesh capabilities",
+          "meta": "owner, effect, duration_ms, warnings, and next_commands"
+        },
+        "mutates_ssss": false,
+        "examples": [
+          "present mesh capabilities --json"
+        ],
+        "next_commands": [
+          "present mesh status --json"
         ]
       },
       {
@@ -324,44 +682,135 @@
             "type": "boolean",
             "flag": "--json"
           }
+        ],
+        "when_to_use": "Recommend an eligible node using typed constraints and fresh capability evidence; no admission or dispatch.",
+        "returns": {
+          "ok": "boolean",
+          "result": "json payload for mesh placement",
+          "meta": "owner, effect, duration_ms, warnings, and next_commands"
+        },
+        "mutates_ssss": false,
+        "examples": [
+          "present mesh placement --constraints-json <constraintsJson> --json"
+        ],
+        "next_commands": [
+          "present mesh status --json"
         ]
       },
       {
         "name": "ssh",
         "description": "Open a terminal session on a mesh node, or run a command there",
         "effect": "write",
-        "interactive": true
+        "interactive": true,
+        "when_to_use": "Open a terminal session on a mesh node, or run a command there.",
+        "returns": {
+          "ok": "boolean",
+          "result": "json payload for mesh ssh",
+          "meta": "owner, effect, duration_ms, warnings, and next_commands"
+        },
+        "mutates_ssss": true,
+        "examples": [
+          "present mesh ssh --json"
+        ],
+        "next_commands": [
+          "present mesh status --json"
+        ]
       },
       {
         "name": "exec",
         "description": "Run a command on a mesh node and return its output (--timeout <seconds> before the command, default 60), or start it as a job with --detach",
         "effect": "write",
-        "timeout_ms": 600000
+        "timeout_ms": 600000,
+        "when_to_use": "Run a command on a mesh node and return its output (--timeout <seconds> before the command, default 60), or start it as a job with --detach.",
+        "returns": {
+          "ok": "boolean",
+          "result": "json payload for mesh exec",
+          "meta": "owner, effect, duration_ms, warnings, and next_commands"
+        },
+        "mutates_ssss": true,
+        "examples": [
+          "present mesh exec --json"
+        ],
+        "next_commands": [
+          "present mesh status --json"
+        ]
       },
       {
         "name": "job",
         "description": "Read a job started with exec --detach: state, exit code and log tail (--wait, --tail, --remove, --json)",
         "effect": "write",
         "output": "json",
-        "timeout_ms": 600000
+        "timeout_ms": 600000,
+        "when_to_use": "Read a job started with exec --detach: state, exit code and log tail (--wait, --tail, --remove, --json).",
+        "returns": {
+          "ok": "boolean",
+          "result": "json payload for mesh job",
+          "meta": "owner, effect, duration_ms, warnings, and next_commands"
+        },
+        "mutates_ssss": true,
+        "examples": [
+          "present mesh job --json"
+        ],
+        "next_commands": [
+          "present mesh status --json"
+        ]
       },
       {
         "name": "access",
         "timeout_ms": 180000,
         "description": "Mesh access operation",
-        "effect": "write"
+        "effect": "write",
+        "when_to_use": "Mesh access operation.",
+        "returns": {
+          "ok": "boolean",
+          "result": "json payload for mesh access",
+          "meta": "owner, effect, duration_ms, warnings, and next_commands"
+        },
+        "mutates_ssss": true,
+        "examples": [
+          "present mesh access --json"
+        ],
+        "next_commands": [
+          "present mesh status --json"
+        ]
       },
       {
         "name": "ping",
         "description": "Mesh ping operation",
         "effect": "read",
-        "timeout_ms": 120000
+        "timeout_ms": 120000,
+        "when_to_use": "Mesh ping operation.",
+        "returns": {
+          "ok": "boolean",
+          "result": "json payload for mesh ping",
+          "meta": "owner, effect, duration_ms, warnings, and next_commands"
+        },
+        "mutates_ssss": false,
+        "examples": [
+          "present mesh ping --json"
+        ],
+        "next_commands": [
+          "present mesh status --json"
+        ]
       },
       {
         "name": "leader",
         "description": "Read the elected leader and its server port",
         "effect": "read",
-        "args": []
+        "args": [],
+        "when_to_use": "Read the elected leader and its server port.",
+        "returns": {
+          "ok": "boolean",
+          "result": "json payload for mesh leader",
+          "meta": "owner, effect, duration_ms, warnings, and next_commands"
+        },
+        "mutates_ssss": false,
+        "examples": [
+          "present mesh leader --json"
+        ],
+        "next_commands": [
+          "present mesh status --json"
+        ]
       },
       {
         "name": "leader-pin",
@@ -382,70 +831,224 @@
             "type": "string",
             "label": "Leader port"
           }
+        ],
+        "when_to_use": "Change the pinned leader address and optional server port.",
+        "returns": {
+          "ok": "boolean",
+          "result": "json payload for mesh leader-pin",
+          "meta": "owner, effect, duration_ms, warnings, and next_commands"
+        },
+        "mutates_ssss": true,
+        "examples": [
+          "present mesh leader-pin <ip> --json"
+        ],
+        "next_commands": [
+          "present mesh status --json"
         ]
       },
       {
         "name": "enroll",
         "description": "Mesh enroll operation",
-        "effect": "destructive"
+        "effect": "destructive",
+        "when_to_use": "Mesh enroll operation.",
+        "returns": {
+          "ok": "boolean",
+          "result": "json payload for mesh enroll",
+          "meta": "owner, effect, duration_ms, warnings, and next_commands"
+        },
+        "mutates_ssss": true,
+        "examples": [
+          "present mesh enroll --json"
+        ],
+        "next_commands": [
+          "present mesh status --json"
+        ]
       },
       {
         "name": "preauthkey",
         "description": "Issue a secret enrollment key to an interactive terminal",
         "effect": "write",
         "output": "text",
-        "sensitive_output": true
+        "sensitive_output": true,
+        "when_to_use": "Issue a secret enrollment key to an interactive terminal.",
+        "returns": {
+          "output": "text output for mesh preauthkey"
+        },
+        "mutates_ssss": true,
+        "examples": [
+          "present mesh preauthkey"
+        ],
+        "next_commands": [
+          "present mesh status --json"
+        ]
       },
       {
         "name": "policy",
         "description": "Mesh policy operation",
-        "effect": "write"
+        "effect": "write",
+        "when_to_use": "Mesh policy operation.",
+        "returns": {
+          "ok": "boolean",
+          "result": "json payload for mesh policy",
+          "meta": "owner, effect, duration_ms, warnings, and next_commands"
+        },
+        "mutates_ssss": true,
+        "examples": [
+          "present mesh policy --json"
+        ],
+        "next_commands": [
+          "present mesh status --json"
+        ]
       },
       {
         "name": "probe",
         "description": "Mesh probe operation",
-        "effect": "read"
+        "effect": "read",
+        "when_to_use": "Mesh probe operation.",
+        "returns": {
+          "ok": "boolean",
+          "result": "json payload for mesh probe",
+          "meta": "owner, effect, duration_ms, warnings, and next_commands"
+        },
+        "mutates_ssss": false,
+        "examples": [
+          "present mesh probe --json"
+        ],
+        "next_commands": [
+          "present mesh status --json"
+        ]
       },
       {
         "name": "token-status",
         "description": "Check whether Auth has a saved mesh credential",
         "effect": "read",
         "args": [],
-        "output": "json"
+        "output": "json",
+        "when_to_use": "Check whether Auth has a saved mesh credential.",
+        "returns": {
+          "ok": "boolean",
+          "result": "json payload for mesh token-status",
+          "meta": "owner, effect, duration_ms, warnings, and next_commands"
+        },
+        "mutates_ssss": false,
+        "examples": [
+          "present mesh token-status --json"
+        ],
+        "next_commands": [
+          "present mesh status --json"
+        ]
       },
       {
         "name": "token",
         "description": "Mesh token operation",
-        "effect": "write"
+        "effect": "write",
+        "when_to_use": "Mesh token operation.",
+        "returns": {
+          "ok": "boolean",
+          "result": "json payload for mesh token",
+          "meta": "owner, effect, duration_ms, warnings, and next_commands"
+        },
+        "mutates_ssss": true,
+        "examples": [
+          "present mesh token --json"
+        ],
+        "next_commands": [
+          "present mesh status --json"
+        ]
       },
       {
         "name": "presence",
         "description": "Mesh presence operation",
         "effect": "read",
-        "args": []
+        "args": [],
+        "when_to_use": "Mesh presence operation.",
+        "returns": {
+          "ok": "boolean",
+          "result": "json payload for mesh presence",
+          "meta": "owner, effect, duration_ms, warnings, and next_commands"
+        },
+        "mutates_ssss": false,
+        "examples": [
+          "present mesh presence --json"
+        ],
+        "next_commands": [
+          "present mesh status --json"
+        ]
       },
       {
         "name": "operator-presence",
         "description": "Where is the operator? Read a request-scoped paired-client identity receipt; never dispatch or infer physical presence",
         "effect": "read",
         "args": [],
-        "output": "json"
+        "output": "json",
+        "when_to_use": "Where is the operator? Read a request-scoped paired-client identity receipt; never dispatch or infer physical presence.",
+        "returns": {
+          "ok": "boolean",
+          "result": "json payload for mesh operator-presence",
+          "meta": "owner, effect, duration_ms, warnings, and next_commands"
+        },
+        "mutates_ssss": false,
+        "examples": [
+          "present mesh operator-presence --json"
+        ],
+        "next_commands": [
+          "present mesh status --json"
+        ]
       },
       {
         "name": "dispatch",
         "description": "Mesh dispatch operation",
         "effect": "send",
-        "timeout_ms": 120000
+        "timeout_ms": 120000,
+        "when_to_use": "Mesh dispatch operation.",
+        "returns": {
+          "ok": "boolean",
+          "result": "json payload for mesh dispatch",
+          "meta": "owner, effect, duration_ms, warnings, and next_commands"
+        },
+        "mutates_ssss": true,
+        "examples": [
+          "present mesh dispatch --json"
+        ],
+        "next_commands": [
+          "present mesh status --json"
+        ]
       },
       {
         "name": "server",
         "description": "Provision, update and inspect your own Headscale control server on a host you deploy to",
-        "effect": "write"
+        "effect": "write",
+        "when_to_use": "Provision, update and inspect your own Headscale control server on a host you deploy to.",
+        "returns": {
+          "ok": "boolean",
+          "result": "json payload for mesh server",
+          "meta": "owner, effect, duration_ms, warnings, and next_commands"
+        },
+        "mutates_ssss": true,
+        "examples": [
+          "present mesh server --json"
+        ],
+        "next_commands": [
+          "present mesh status --json"
+        ]
       },
       {
         "name": "grants",
         "description": "List, add or remove which enrolled machines may read which secret keys",
-        "effect": "write"
+        "effect": "write",
+        "when_to_use": "List, add or remove which enrolled machines may read which secret keys.",
+        "returns": {
+          "ok": "boolean",
+          "result": "json payload for mesh grants",
+          "meta": "owner, effect, duration_ms, warnings, and next_commands"
+        },
+        "mutates_ssss": true,
+        "examples": [
+          "present mesh grants --json"
+        ],
+        "next_commands": [
+          "present mesh status --json"
+        ]
       }
     ]
   },
@@ -459,7 +1062,13 @@
         "tag": "mesh-home",
         "module": "ui/home.js",
         "description": "Mesh network atlas",
-        "props": {"host":{"type":"object","required":true,"description":"Authenticated read-only scoped host; passive topology only."}},
+        "props": {
+          "host": {
+            "type": "object",
+            "required": true,
+            "description": "Authenticated read-only scoped host; passive topology only."
+          }
+        },
         "tokens": [
           "color-background",
           "color-surface",
