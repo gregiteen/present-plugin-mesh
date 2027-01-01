@@ -85,9 +85,11 @@ Spotlight can accelerate a future specifically authorized and indexed scope, but
 
 The `network` Home explicitly opts into the authenticated scoped host. In that host only passive topology/status, node inventory, Auth credential presence, leader, presence and operator-presence receipts are rendered. Reads wait for verified ready scope; changed/unavailable scope clears prior observations and discards late results. It deliberately offers no control writes, credentials, cross-owner screen view, arbitrary VFS path reads or peer handoff links. Full local dashboard and CLI remain the owners of those capabilities. Private media inventory CLI returns owner metadata and is terminal-only; native generic browser reads are not an authorized interface.
 
-## Access between machines
+## Access between machines & WAN probe timeouts
 
 By default, an agent on any enrolled machine reaches every other enrolled machine through Present auth and mesh. Access narrows only where the operator has set an explicit limit, and a limit must hold the same way through the CLI, the API and dispatch. `present mesh access verify --all-pairs` proves execution from each configured machine to every other.
+
+Use at least a 10-second timeout for WAN overlay peer probes and secret-sync checks so transient sub-3-second tunnel latency never misreports a reachable host as offline, and ensure any host daemon service reading encrypted `secrets.enc` receives its configured keychain/Auth secret key. Monitor every active runtime mesh node under the same health checks and verify uniform Metaharness routing policy across active runtime nodes, treating inter-node policy drift as a defect to fix.
 
 Mesh node records live in the machine's global brain by default (`system/mesh-nodes/<slug>.md`). Every node document carries `type: mesh_node`, `title`, `description`, `timestamp`, and `hostname`, validated against `registry/extensions/mesh.json`.
 
