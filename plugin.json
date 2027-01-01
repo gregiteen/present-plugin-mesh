@@ -169,6 +169,7 @@
         "description": "Local operator terminal only: explicitly authorize an exact media directory for metadata inventory",
         "effect": "write",
         "interactive": true,
+        "terminal_only": true,
         "args": [
           {"name":"path","label":"Exact local media directory","type":"string","flag":"--path","required":true},
           {"name":"label","label":"Private display name","type":"string","flag":"--label","required":true},
@@ -180,6 +181,7 @@
         "description": "Local operator terminal only: remove an enrolled media metadata root",
         "effect": "write",
         "interactive": true,
+        "terminal_only": true,
         "args": [{"name":"rootId","label":"Enrolled root ID","type":"string","flag":"--root-id","required":true}]
       },
       {
@@ -187,7 +189,7 @@
         "description": "Transfer a file through authenticated mesh access and verify its destination hash",
         "effect": "write",
         "output": "json",
-        "timeout_ms": 60000,
+        "timeout_ms": 180000,
         "args": [
           {
             "name": "operation",

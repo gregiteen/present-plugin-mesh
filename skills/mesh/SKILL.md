@@ -21,7 +21,7 @@ present mesh status  # Inspect live mesh state
 present mesh probe  # Verify control server API authentication (exits 1 when unverified)
 present mesh view <machines|control|access|files|flows|placement|boundary|join> --json  # Read independent owner observations for mesh screens
 present mesh vfs <status|roots|list|stat|read|write|append|remove|copy|sync|docs|audit> [--json]  # Unified VFS across local roots and mesh peers
-present mesh file put <node> <source> <destination>  # Transfer a file through authenticated mesh access and verify its destination hash
+present mesh file put <node> <source> <destination> [--mode 600]  # Atomic SHA-256-verified file transfer (auto-chunks wire payloads > 512 KiB up to 32 MiB raw)
 present mesh capabilities --json  # Fresh bounded CPU/RAM/home-volume/load/runtime evidence
 present mesh placement --constraints-json '{"tools":["ffmpeg"],"minDiskGiB":8}' --json  # Advisory only; Project Manager owns admission
 present mesh nodes [--json]  # List mesh nodes and how to reach each one
