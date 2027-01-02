@@ -16,22 +16,26 @@ export async function run(argv = []) {
   const sub = args[0] || 'status';
   if (['media-volume-discover','media-volume-enroll-batch','media-volume-roots','media-volume-browse','media-volume-revoke'].includes(sub)) {
     if(args.slice(1).some(a=>a==='--help'||a==='-h')){
-      console.log('present mesh '+sub+' — separate owner-approved local media metadata volume scope; no generic VFS or media bytes.');
+      console.log('Usage: present mesh '+sub+' — separate owner-approved local media metadata volume scope; no generic VFS or media bytes.');
       return;
     }
     const {mediaVolumeCli}=await import('./src/cli/media-volume.mjs');
     console.log(JSON.stringify(await mediaVolumeCli(sub,args.slice(1))));
     return;
   }
-  if (sub==='media-root-enroll-batch' && args.slice(1).some(a=>a==='--help'||a==='-h')) {
-    console.log('present mesh media-root-enroll-batch — local Mac owner Terminal only; one exact metadata folder batch confirmation.');
-    return;
-  }
-  if (sub==='media-root-discover' && args.slice(1).some(a=>a==='--help'||a==='-h')) {
-    console.log('present mesh media-root-discover [--json] — propose bounded exact local media folders, metadata only; no enrollment.');
-    return;
-  }
   if (['media-roots','media-browse','media-root-discover','media-root-enroll-batch','media-root-enroll','media-root-revoke'].includes(sub)) {
+    if (args.slice(1).some(a=>a==='--help'||a==='-h')) {
+      const helpBySub = {
+        'media-roots': 'Usage: present mesh media-roots [--json] — list enrolled local media metadata roots.',
+        'media-browse': 'Usage: present mesh media-browse --root-id <id> [--cursor <c>] [--limit <n>] [--json] — browse enrolled media metadata root.',
+        'media-root-discover': 'Usage: present mesh media-root-discover [--json] — propose bounded exact local media folders, metadata only; no enrollment.',
+        'media-root-enroll-batch': 'Usage: present mesh media-root-enroll-batch — local Mac owner Terminal only; one exact metadata folder batch confirmation.',
+        'media-root-enroll': 'Usage: present mesh media-root-enroll --path <dir> [--label <name>] [--kinds <list>] — enroll a local media metadata root.',
+        'media-root-revoke': 'Usage: present mesh media-root-revoke --root-id <id> — revoke an enrolled local media metadata root.',
+      };
+      console.log(helpBySub[sub]);
+      return;
+    }
     const { mediaInventoryCli } = await import('./src/cli/media-inventory.mjs');
     console.log(JSON.stringify(await mediaInventoryCli(sub,args.slice(1))));
     return;

@@ -76,3 +76,40 @@ test('leader status and pin have distinct effects, and enrollment output is term
   assert.equal(operations.get('token-status').effect, 'read');
   assert.equal(operations.get('token').effect, 'write');
 });
+
+test('all 11 media metadata subcommands print Usage on --help without executing runtime handlers', async () => {
+  const saved = process.env.TR_PACKAGE_ROOT;
+  process.env.TR_PACKAGE_ROOT ||= path.resolve(root, '..', 'total-recall');
+  try {
+    const { run } = await import('../cli.mjs');
+    const subs = [
+      'media-volume-discover',
+      'media-volume-enroll-batch',
+      'media-volume-roots',
+      'media-volume-browse',
+      'media-volume-revoke',
+      'media-roots',
+      'media-browse',
+      'media-root-discover',
+      'media-root-enroll-batch',
+      'media-root-enroll',
+      'media-root-revoke',
+    ];
+    for (const sub of subs) {
+      const lines = [];
+      const origLog = console.log;
+      console.log = (...args) => lines.push(args.join(' '));
+      try {
+        await run(['node', 'present', 'mesh', sub, '--help']);
+      } finally {
+        console.log = origLog;
+      }
+      assert.equal(lines.length, 1, `${sub} --help line count`);
+      assert.match(lines[0], /^Usage: present mesh /, `${sub} --help Usage prefix`);
+    }
+  } finally {
+    if (saved === undefined) delete process.env.TR_PACKAGE_ROOT;
+    else process.env.TR_PACKAGE_ROOT = saved;
+  }
+});
+
